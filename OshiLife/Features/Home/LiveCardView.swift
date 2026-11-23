@@ -10,11 +10,11 @@ struct LiveCardView: View {
             CoverImageView(
                 relativePath: event.coverImagePath,
                 imageStore: imageStore,
-                height: 132
+                height: 124
             )
-            .frame(width: 112)
+            .frame(width: 104)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 if !event.artistName.isEmpty {
                     Text(event.artistName)
                         .font(.caption.weight(.bold))
@@ -27,14 +27,9 @@ struct LiveCardView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(2)
 
-                Label {
-                    Text(event.eventDate, format: .dateTime.year().month().day().weekday())
-                } icon: {
-                    Image(systemName: "calendar")
-                        .foregroundStyle(palette.primary)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                Text(event.eventDate, format: .dateTime.year().month().day().weekday())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
                 if !event.venue.isEmpty {
                     VenueTag(venue: event.venue)
@@ -43,21 +38,17 @@ struct LiveCardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
         }
-        .frame(minHeight: 132)
-        .background {
-            RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                .fill(palette.surface)
-                .background(
-                    .ultraThinMaterial,
-                    in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                )
-        }
+        .frame(minHeight: 124)
+        .background(
+            palette.surface,
+            in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+        )
         .clipShape(.rect(cornerRadius: DesignRadius.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
                 .strokeBorder(palette.hairline, lineWidth: 1)
         }
-        .shadow(color: palette.cardShadow, radius: 12, y: 5)
+        .shadow(color: palette.cardShadow, radius: 10, y: 3)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("card.accessibility \(event.artistName) \(event.title)"))
         .accessibilityIdentifier("eventCard")

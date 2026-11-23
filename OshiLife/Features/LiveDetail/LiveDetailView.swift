@@ -29,7 +29,7 @@ struct LiveDetailView: View {
 
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 18) {
                         eventHeader(now: context.date)
 
                         infoSection
@@ -44,11 +44,11 @@ struct LiveDetailView: View {
 
                         if !event.notes.isEmpty {
                             OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
-                                VStack(alignment: .leading, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 10) {
                                     sectionLabel("field.notes", systemImage: "note.text")
                                     Text(event.notes)
                                         .font(.body)
-                                        .lineSpacing(4)
+                                        .lineSpacing(5)
                                         .foregroundStyle(.primary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .textSelection(.enabled)
@@ -57,30 +57,31 @@ struct LiveDetailView: View {
                         }
 
                         if let sourceURL = event.sourceURL {
-                            OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
+                            OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 16) {
                                 VStack(alignment: .leading, spacing: 12) {
                                     sectionLabel("detail.links", systemImage: "link")
                                     Link(destination: sourceURL) {
                                         HStack(spacing: 10) {
-                                            Image(systemName: "arrow.up.right.square.fill")
+                                            Image(systemName: "arrow.up.right.square")
                                                 .foregroundStyle(palette.primary)
                                             Text("detail.source")
                                                 .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.primary)
                                             Spacer()
                                             Image(systemName: "chevron.right")
                                                 .font(.caption.weight(.bold))
                                                 .foregroundStyle(.tertiary)
                                         }
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 4)
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 12)
+                                        .background(palette.surfaceSubtle, in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous))
                                     }
-                                    .buttonStyle(.glass)
                                 }
                             }
                         }
                     }
                     .padding(.horizontal, 18)
-                    .padding(.top, 10)
+                    .padding(.top, 8)
                     .padding(.bottom, 32)
                 }
                 .scrollIndicators(.hidden)
@@ -112,10 +113,10 @@ struct LiveDetailView: View {
         }
     }
 
-    // MARK: - Hero Header
+    // MARK: - Editorial Poster Header
 
     private func eventHeader(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             ZStack {
                 CoverImageView(
                     relativePath: event.coverImagePath,
@@ -125,76 +126,60 @@ struct LiveDetailView: View {
                 )
 
                 VStack {
-                    HStack(alignment: .top) {
+                    HStack(alignment: .center) {
                         DateStampBadge(date: event.eventDate, style: .glass)
                         Spacer()
                         StatusBadge(status: event.status, style: .glassOverlay)
                     }
-                    .padding(16)
+                    .padding(14)
 
                     Spacer()
 
                     if event.status == .planned, event.eventDate > now {
                         HStack {
                             HStack(spacing: 8) {
-                                Image(systemName: "timer")
-                                    .font(.caption.weight(.bold))
+                                Circle()
+                                    .fill(palette.primary)
+                                    .frame(width: 7, height: 7)
                                 Text("detail.countdown")
                                     .font(.caption.weight(.semibold))
-                                    .opacity(0.85)
+                                    .opacity(0.84)
                                 Text(EventCountdownFormatter.shortText(until: event.eventDate, now: now))
                                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
                                     .monospacedDigit()
                             }
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 13)
                             .padding(.vertical, 8)
-                            .glassEffect(.regular.tint(palette.primary.opacity(0.40)), in: .capsule)
+                            .glassEffect(.regular.tint(.black.opacity(0.36)), in: .capsule)
 
                             Spacer()
                         }
-                        .padding(16)
+                        .padding(14)
                     }
                 }
             }
             .clipShape(.rect(cornerRadius: DesignRadius.hero, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [palette.specularTop.opacity(0.7), palette.hairline],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.1
-                    )
+                    .strokeBorder(palette.hairline, lineWidth: 1)
             }
-            .shadow(
-                color: palette.colorScheme == .dark
-                    ? palette.primary.opacity(0.22)
-                    : .black.opacity(0.16),
-                radius: 22,
-                y: 12
-            )
-            .frame(maxWidth: 500)
+            .shadow(color: palette.cardShadow.opacity(1.5), radius: 16, y: 8)
+            .frame(maxWidth: 480)
             .frame(maxWidth: .infinity, alignment: .center)
 
             VStack(alignment: .leading, spacing: 8) {
                 if !event.artistName.isEmpty {
                     Text(event.artistName)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(palette.primary)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
-                        .background(palette.background, in: .capsule)
-                        .overlay {
-                            Capsule()
-                                .stroke(palette.border.opacity(0.55), lineWidth: 0.75)
-                        }
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.onAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(palette.primary, in: .capsule)
                 }
 
                 Text(event.title)
-                    .font(.system(.title, design: .default, weight: .bold))
+                    .font(.title.weight(.bold))
                     .foregroundStyle(.primary)
                     .textSelection(.enabled)
             }
@@ -202,27 +187,22 @@ struct LiveDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Information & Venue
+    // MARK: - Schedule & Venue Bento Card
 
     private var infoSection: some View {
         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
-            VStack(alignment: .leading, spacing: 16) {
-                sectionLabel("detail.information", systemImage: "calendar.badge.clock")
+            VStack(alignment: .leading, spacing: 14) {
+                sectionLabel("detail.information", systemImage: "calendar")
 
-                HStack(spacing: 12) {
-                    Image(systemName: "calendar")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.primary)
-                        .frame(width: 34, height: 34)
-                        .background(palette.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
+                HStack(spacing: 10) {
                     Text(event.eventDate, format: .dateTime.year().month().day().weekday())
-                        .font(.headline.weight(.semibold))
+                        .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
+                    Spacer()
                 }
 
                 if event.openTime != nil || event.startTime != nil {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         if let openTime = event.openTime {
                             stageTimeTile(
                                 title: "field.open_time",
@@ -247,15 +227,15 @@ struct LiveDetailView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "mappin.and.ellipse")
-                                .font(.body.weight(.semibold))
+                                .font(.subheadline.weight(.bold))
                                 .foregroundStyle(ThemeSystem.locationColor)
-                                .frame(width: 38, height: 38)
+                                .frame(width: 36, height: 36)
                                 .background(
-                                    ThemeSystem.locationColor.opacity(0.14),
-                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    ThemeSystem.locationColor.opacity(0.12),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 )
 
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 if !event.venue.isEmpty {
                                     Text(event.venue)
                                         .font(.subheadline.weight(.bold))
@@ -272,19 +252,19 @@ struct LiveDetailView: View {
 
                             Spacer(minLength: 8)
 
-                            Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(ThemeSystem.locationColor)
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .padding(11)
                         .background(
-                            ThemeSystem.locationColor.opacity(0.08),
+                            palette.surfaceSubtle,
                             in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                                .stroke(ThemeSystem.locationColor.opacity(0.24), lineWidth: 0.9)
+                                .stroke(palette.hairline, lineWidth: 0.9)
                         }
                         .contentShape(.rect)
                     }
@@ -318,13 +298,13 @@ struct LiveDetailView: View {
         time: Date,
         isProminent: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption.weight(.bold))
+                .font(.caption2.weight(.bold))
                 .foregroundStyle(isProminent ? palette.primary : .secondary)
 
             Text(time, format: .dateTime.hour().minute())
-                .font(.system(size: isProminent ? 28 : 24, weight: .heavy, design: .rounded))
+                .font(.system(size: isProminent ? 26 : 22, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(isProminent ? .primary : .secondary)
         }
@@ -332,21 +312,21 @@ struct LiveDetailView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(
-            isProminent ? palette.background : palette.surfaceElevated.opacity(0.65),
-            in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+            isProminent ? palette.background : palette.surfaceSubtle,
+            in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                .stroke(isProminent ? palette.border.opacity(0.75) : palette.hairline, lineWidth: 0.9)
+            RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
+                .stroke(isProminent ? palette.border : palette.hairline, lineWidth: 0.9)
         }
     }
 
-    // MARK: - Performers Chip Cloud
+    // MARK: - Performers Lineup
 
     private var performersSection: some View {
         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("field.performers", systemImage: "person.3.fill")
+                sectionLabel("field.performers", systemImage: "person.2")
 
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(Array(event.performers.enumerated()), id: \.offset) { _, performer in
@@ -355,10 +335,10 @@ struct LiveDetailView: View {
                             .foregroundStyle(.primary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(palette.background, in: .capsule)
+                            .background(palette.surfaceSubtle, in: .capsule)
                             .overlay {
                                 Capsule()
-                                    .stroke(palette.border.opacity(0.45), lineWidth: 0.75)
+                                    .stroke(palette.hairline, lineWidth: 0.75)
                             }
                             .textSelection(.enabled)
                     }
@@ -367,26 +347,26 @@ struct LiveDetailView: View {
         }
     }
 
-    // MARK: - Digital Ticket Pass Section
+    // MARK: - Wallet-Style Digital Ticket Pass
 
     private var ticketSection: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    sectionLabel("editor.tickets", systemImage: "ticket.fill")
+                    sectionLabel("editor.tickets", systemImage: "ticket")
                     Spacer()
                     if let url = event.ticketURL, let platform = TicketPlatform.detect(from: url) {
                         Text(platform.displayName)
-                            .font(.caption2.weight(.bold))
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
                             .foregroundStyle(palette.primary)
-                            .padding(.horizontal, 9)
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(palette.background, in: .capsule)
                     }
                 }
 
                 if !event.ticketOptions.isEmpty {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         ForEach(event.ticketOptions) { option in
                             ticketRow(option, isSelected: option.id == event.selectedTicketID)
                         }
@@ -400,47 +380,35 @@ struct LiveDetailView: View {
                     TicketPerforationDivider(notchRadius: 8)
                 }
 
-                VStack(spacing: 0) {
-                    Link(destination: actionURL) {
-                        HStack(spacing: 8) {
-                            Image(systemName: event.selectedTicketID == nil ? "cart.fill" : "ticket.fill")
-                                .font(.subheadline.weight(.bold))
-                            Text(event.selectedTicketID == nil ? "ticket.purchase" : "ticket.open_purchased")
-                                .font(.headline.weight(.bold))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
+                Link(destination: actionURL) {
+                    HStack(spacing: 8) {
+                        Image(systemName: event.selectedTicketID == nil ? "cart.fill" : "ticket.fill")
+                            .font(.subheadline.weight(.bold))
+                        Text(event.selectedTicketID == nil ? "ticket.purchase" : "ticket.open_purchased")
+                            .font(.subheadline.weight(.bold))
                     }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier("ticketActionButton")
+                    .foregroundStyle(palette.onInk)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(palette.ink, in: .capsule)
                 }
+                .accessibilityIdentifier("ticketActionButton")
                 .padding(.horizontal, 18)
                 .padding(.top, event.ticketOptions.isEmpty ? 0 : 8)
                 .padding(.bottom, 18)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                .fill(palette.surface)
-                .background(
-                    .ultraThinMaterial,
-                    in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                )
-        }
+        .background(
+            palette.surface,
+            in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+        )
         .clipShape(.rect(cornerRadius: DesignRadius.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [palette.specularTop.opacity(0.65), palette.hairline],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
+                .strokeBorder(palette.hairline, lineWidth: 1)
         }
-        .shadow(color: palette.cardShadow, radius: 14, y: 6)
+        .shadow(color: palette.cardShadow, radius: 10, y: 3)
     }
 
     private func ticketRow(_ option: TicketOption, isSelected: Bool) -> some View {
@@ -448,16 +416,16 @@ struct LiveDetailView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(option.name)
-                        .font(.body.weight(isSelected ? .bold : .medium))
+                        .font(.subheadline.weight(isSelected ? .bold : .medium))
                         .foregroundStyle(.primary)
 
                     if isSelected {
-                        Label("ticket.selected", systemImage: "checkmark.circle.fill")
+                        Text("ticket.selected")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(palette.onAccent)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(palette.accentGradient, in: .capsule)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(palette.primary, in: .capsule)
                     }
                 }
 
@@ -472,32 +440,32 @@ struct LiveDetailView: View {
 
             if let price = option.price {
                 Text("¥\(price.formatted())")
-                    .font(.system(.headline, design: .rounded, weight: isSelected ? .heavy : .semibold))
+                    .font(.system(.subheadline, design: .rounded, weight: .bold))
                     .foregroundStyle(isSelected ? palette.primary : .primary)
                     .monospacedDigit()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
+        .padding(12)
         .background(
-            isSelected ? palette.background : palette.colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.028),
+            isSelected ? palette.background : palette.surfaceSubtle,
             in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
         )
         .overlay {
             RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.2 : 0.75)
+                .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.1 : 0.75)
         }
         .textSelection(.enabled)
     }
 
     private func sectionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Image(systemName: systemImage)
-                .font(.subheadline.weight(.bold))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(palette.primary)
             Text(title)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(.primary)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.secondary)
         }
     }
 

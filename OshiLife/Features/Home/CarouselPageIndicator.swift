@@ -11,18 +11,12 @@ struct CarouselPageIndicator: View {
                 ForEach(0..<numberOfPages, id: \.self) { index in
                     let isActive = index == currentPage
                     Capsule()
-                        .fill(
-                            isActive
-                                ? AnyShapeStyle(palette.accentGradient)
-                                : AnyShapeStyle(Color.primary.opacity(0.22))
-                        )
-                        .frame(width: isActive ? 22 : 7, height: 7)
-                        .animation(DesignMotion.bouncy, value: currentPage)
+                        .fill(isActive ? palette.ink : Color.primary.opacity(0.18))
+                        .frame(width: isActive ? 20 : 6, height: 6)
+                        .animation(DesignMotion.snappy, value: currentPage)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .glassEffect(.regular, in: .capsule)
+            .padding(.vertical, 4)
             .accessibilityHidden(true)
         }
     }

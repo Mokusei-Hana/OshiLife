@@ -1,52 +1,21 @@
 import SwiftUI
 
-// MARK: - Ambient Stage Canvas
+// MARK: - Editorial Gallery Canvas
 
-/// Signature atmospheric background with subtle penlight-inspired radial glow
-/// tuned for both Light and Dark themes.
+/// Crisp Japanese editorial neutral canvas (warm gallery paper in Light,
+/// deep obsidian charcoal in Dark) — clean backdrop so cover art, Oshi colors,
+/// and floating iOS 26 Liquid Glass chrome stay razor sharp.
 struct OshiCanvasBackground: View {
     @Environment(\.oshiPalette) private var palette
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [palette.canvasTop, palette.canvasBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                ZStack {
-                    Circle()
-                        .fill(
-                            palette.primary.opacity(
-                                palette.colorScheme == .dark ? 0.22 : 0.13
-                            )
-                        )
-                        .frame(width: width * 0.95, height: width * 0.95)
-                        .blur(radius: 95)
-                        .offset(x: -width * 0.28, y: -width * 0.34)
-
-                    Circle()
-                        .fill(
-                            palette.secondaryGlow.opacity(
-                                palette.colorScheme == .dark ? 0.16 : 0.09
-                            )
-                        )
-                        .frame(width: width * 0.80, height: width * 0.80)
-                        .blur(radius: 90)
-                        .offset(x: width * 0.38, y: width * 0.14)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        palette.canvas
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 }
 
-// MARK: - Layered Stage Surface Card
+// MARK: - Architectural Bento Card
 
 struct OshiSurfaceCard<Content: View>: View {
     @Environment(\.oshiPalette) private var palette
@@ -59,33 +28,22 @@ struct OshiSurfaceCard<Content: View>: View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(tinted ? palette.background : palette.surface)
-                    .background(
-                        .ultraThinMaterial,
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-            }
+            .background(
+                tinted ? palette.background : palette.surface,
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                tinted ? palette.border : palette.specularTop.opacity(palette.colorScheme == .dark ? 0.65 : 0.9),
-                                palette.hairline
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
+                        tinted ? palette.border : palette.hairline,
                         lineWidth: 1
                     )
             }
-            .shadow(color: palette.cardShadow, radius: 14, y: 6)
+            .shadow(color: palette.cardShadow, radius: 10, y: 3)
     }
 }
 
-// MARK: - Section Header
+// MARK: - Editorial Section Header
 
 struct OshiSectionHeader: View {
     @Environment(\.oshiPalette) private var palette
@@ -94,28 +52,18 @@ struct OshiSectionHeader: View {
     var count: Int? = nil
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.primary)
-                .frame(width: 30, height: 30)
-                .background(palette.background, in: Circle())
-                .overlay {
-                    Circle()
-                        .stroke(palette.border.opacity(0.6), lineWidth: 0.75)
-                }
-
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.title3.weight(.bold))
                 .foregroundStyle(.primary)
 
             if let count {
                 Text("\(count)")
-                    .font(.caption.weight(.bold))
+                    .font(.system(.caption, design: .rounded, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(palette.primary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
                     .background(palette.background, in: .capsule)
             }
 
@@ -126,15 +74,15 @@ struct OshiSectionHeader: View {
 
 // MARK: - Ticket Perforation Divider
 
-/// Collectible live-ticket perforated seam with side cutouts.
+/// Minimal Japanese live-ticket tear seam with crisp side notches.
 struct TicketPerforationDivider: View {
     @Environment(\.oshiPalette) private var palette
-    var notchRadius: CGFloat = 9
+    var notchRadius: CGFloat = 8
 
     var body: some View {
         HStack(spacing: 0) {
             Circle()
-                .fill(palette.canvasBottom)
+                .fill(palette.canvas)
                 .frame(width: notchRadius * 2, height: notchRadius * 2)
                 .offset(x: -notchRadius)
 
@@ -145,14 +93,14 @@ struct TicketPerforationDivider: View {
                     path.addLine(to: CGPoint(x: max(4, proxy.size.width - 4), y: y))
                 }
                 .stroke(
-                    palette.border.opacity(0.55),
-                    style: StrokeStyle(lineWidth: 1.25, lineCap: .round, dash: [5, 6])
+                    palette.hairline,
+                    style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [4, 5])
                 )
             }
             .frame(height: notchRadius * 2)
 
             Circle()
-                .fill(palette.canvasBottom)
+                .fill(palette.canvas)
                 .frame(width: notchRadius * 2, height: notchRadius * 2)
                 .offset(x: notchRadius)
         }
@@ -169,12 +117,12 @@ struct OshiPressButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
-            .brightness(configuration.isPressed ? -0.02 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(DesignMotion.snappy, value: configuration.isPressed)
     }
 }
 
-// MARK: - Date Stamp Badge
+// MARK: - Editorial Date Stamp
 
 struct DateStampBadge: View {
     @Environment(\.oshiPalette) private var palette
@@ -187,22 +135,17 @@ struct DateStampBadge: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(date, format: .dateTime.month(.abbreviated))
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .textCase(.uppercase)
-                .foregroundStyle(style == .glass ? .white.opacity(0.88) : palette.primary)
-
-            Text(date, format: .dateTime.day())
-                .font(.system(size: 19, weight: .heavy, design: .rounded))
+        HStack(spacing: 5) {
+            Text(date, format: .dateTime.month(.twoDigits).day(.twoDigits))
+                .font(.system(size: 13, weight: .bold, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(style == .glass ? .white : .primary)
-
             Text(date, format: .dateTime.weekday(.abbreviated))
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                .foregroundStyle(style == .glass ? .white.opacity(0.76) : .secondary)
+                .font(.system(size: 11, weight: .semibold))
+                .opacity(0.75)
         }
-        .frame(width: 48, height: 54)
+        .foregroundStyle(style == .glass ? .white : .primary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .modifier(DateStampBackground(style: style, palette: palette))
     }
 }
@@ -216,19 +159,19 @@ private struct DateStampBackground: ViewModifier {
         switch style {
         case .glass:
             content
-                .glassEffect(.regular.tint(.black.opacity(0.32)), in: .rect(cornerRadius: 14))
+                .glassEffect(.regular.tint(.black.opacity(0.32)), in: .capsule)
         case .surface:
             content
-                .background(palette.background, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(palette.surfaceSubtle, in: .capsule)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(palette.border.opacity(0.55), lineWidth: 0.75)
+                    Capsule()
+                        .stroke(palette.hairline, lineWidth: 0.75)
                 }
         }
     }
 }
 
-// MARK: - Status Filter Glass Rail
+// MARK: - Minimal Ink Filter Rail
 
 struct StatusFilterRail: View {
     @Environment(\.oshiPalette) private var palette
@@ -238,72 +181,70 @@ struct StatusFilterRail: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(LiveListViewModel.StatusFilter.allCases) { item in
-                        let isSelected = selection == item
-                        Button {
-                            withAnimation(DesignMotion.snappy) {
-                                selection = item
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                if let status = item.status {
-                                    Image(systemName: status.systemImage)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(isSelected ? palette.onAccent : status.tint)
-                                } else {
-                                    Image(systemName: "sparkles")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(isSelected ? palette.onAccent : palette.primary)
-                                }
-
-                                Text(item.title)
-                                    .font(.subheadline.weight(isSelected ? .semibold : .medium))
-
-                                if let count = counts[item], count > 0 {
-                                    Text("\(count)")
-                                        .font(.caption2.weight(.bold))
-                                        .monospacedDigit()
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(
-                                            isSelected
-                                                ? palette.onAccent.opacity(0.22)
-                                                : Color.primary.opacity(0.08),
-                                            in: .capsule
-                                        )
-                                }
-                            }
-                            .foregroundStyle(isSelected ? palette.onAccent : .primary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background {
-                                if isSelected {
-                                    Capsule()
-                                        .fill(palette.accentGradient)
-                                        .matchedGeometryEffect(id: "activeFilterPill", in: filterNamespace)
-                                }
-                            }
-                            .glassEffect(
-                                isSelected ? .clear : .regular,
-                                in: .capsule
-                            )
-                            .contentShape(.capsule)
+            HStack(spacing: 8) {
+                ForEach(LiveListViewModel.StatusFilter.allCases) { item in
+                    let isSelected = selection == item
+                    Button {
+                        withAnimation(DesignMotion.snappy) {
+                            selection = item
                         }
-                        .buttonStyle(OshiPressButtonStyle(scale: 0.95))
-                        .sensoryFeedback(.selection, trigger: selection)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if let status = item.status {
+                                Circle()
+                                    .fill(statusDotColor(status, isSelected: isSelected))
+                                    .frame(width: 6, height: 6)
+                            }
+
+                            Text(item.title)
+                                .font(.subheadline.weight(isSelected ? .semibold : .medium))
+
+                            if let count = counts[item], count > 0 {
+                                Text("\(count)")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(isSelected ? palette.onInk.opacity(0.72) : .secondary)
+                            }
+                        }
+                        .foregroundStyle(isSelected ? palette.onInk : .primary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(palette.ink)
+                                    .matchedGeometryEffect(id: "activeFilterPill", in: filterNamespace)
+                            } else {
+                                Capsule()
+                                    .fill(palette.surface)
+                                    .overlay {
+                                        Capsule()
+                                            .strokeBorder(palette.hairline, lineWidth: 0.9)
+                                    }
+                            }
+                        }
+                        .contentShape(.capsule)
                     }
+                    .buttonStyle(OshiPressButtonStyle(scale: 0.96))
+                    .sensoryFeedback(.selection, trigger: selection)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 4)
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
     }
+
+    private func statusDotColor(_ status: LiveStatus, isSelected: Bool) -> Color {
+        switch status {
+        case .planned: palette.primary
+        case .attended: ThemeSystem.successColor
+        case .cancelled: isSelected ? palette.onInk.opacity(0.6) : .secondary
+        }
+    }
 }
 
-// MARK: - Form Card & Field Helpers
+// MARK: - Form Section & Field Helpers
 
 struct OshiFormSection<Content: View>: View {
     @Environment(\.oshiPalette) private var palette
@@ -312,15 +253,14 @@ struct OshiFormSection<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.footnote.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(palette.primary)
                 Text(title)
-                    .font(.subheadline.weight(.bold))
+                    .font(.footnote.weight(.bold))
                     .foregroundStyle(.secondary)
-                    .textCase(.none)
             }
             .padding(.horizontal, 4)
 
@@ -349,25 +289,16 @@ struct OshiFieldRow<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.primary)
-                }
-                Text(label)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
 
             content()
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 13)
                 .padding(.vertical, 11)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    palette.colorScheme == .dark
-                        ? Color.white.opacity(0.06)
-                        : Color.black.opacity(0.035),
+                    palette.surfaceSubtle,
                     in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                 )
                 .overlay {
@@ -378,7 +309,7 @@ struct OshiFieldRow<Content: View>: View {
     }
 }
 
-// MARK: - Wrapping Flow Layout (Performers / Chips)
+// MARK: - Wrapping Flow Layout
 
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8

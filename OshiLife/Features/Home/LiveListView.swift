@@ -46,7 +46,7 @@ struct LiveListView: View {
         @Bindable var importCoordinator = importCoordinator
 
         TabView(selection: $selectedTab) {
-            Tab("tab.home", systemImage: "sparkles", value: AppTab.home) {
+            Tab("tab.home", systemImage: "ticket.fill", value: AppTab.home) {
                 homeTabContent
             }
 
@@ -139,34 +139,36 @@ struct LiveListView: View {
                     } else if viewModel.events.isEmpty {
                         emptyStageView
                     } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 18) {
-                                if let startupWarning {
-                                    warningBanner(startupWarning)
+                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 18) {
+                                    if let startupWarning {
+                                        warningBanner(startupWarning)
+                                            .padding(.horizontal, 18)
+                                    }
+
+                                    bentoOverview(now: context.date)
                                         .padding(.horizontal, 18)
+
+                                    StatusFilterRail(
+                                        selection: $viewModel.filter,
+                                        counts: statusCounts
+                                    )
+
+                                    if viewModel.filteredEvents.isEmpty {
+                                        filteredEmptyCard
+                                            .padding(.horizontal, 18)
+                                            .padding(.top, 10)
+                                    } else {
+                                        eventContent(viewModel.filteredEvents)
+                                            .id(settings.homeDisplayStyle)
+                                    }
                                 }
-
-                                stageSummaryBar
-                                    .padding(.horizontal, 18)
-
-                                StatusFilterRail(
-                                    selection: $viewModel.filter,
-                                    counts: statusCounts
-                                )
-
-                                if viewModel.filteredEvents.isEmpty {
-                                    filteredEmptyCard
-                                        .padding(.horizontal, 18)
-                                        .padding(.top, 12)
-                                } else {
-                                    eventContent(viewModel.filteredEvents)
-                                        .id(settings.homeDisplayStyle)
-                                }
+                                .padding(.top, 6)
                             }
-                            .padding(.top, 8)
+                            .scrollIndicators(.hidden)
+                            .refreshable { viewModel.load() }
                         }
-                        .scrollIndicators(.hidden)
-                        .refreshable { viewModel.load() }
                     }
                 }
             }
@@ -213,91 +215,141 @@ struct LiveListView: View {
         }
     }
 
-    // MARK: - Stage Summary & Controls
+    // MARK: - Asymmetric Japanese Bento Overview
 
-    private var stageSummaryBar: some View {
-        let now = Date.now
-        let upcomingCount = LiveListViewModel.upcomingEvents(in: viewModel.events, now: now).count
+    private func bentoOverview(now: Date) -> some View {
+        let upcoming = LiveListViewModel.upcomingEvents(in: viewModel.events, now: now)
         let attendedCount = LiveListViewModel.historicalEvents(in: viewModel.events).count
-        let totalCount = viewModel.events.count
+        let nextLive = upcoming.first
 
         return HStack(spacing: 10) {
-            summaryStatChip(
-                value: upcomingCount,
-                label: "home.stats.upcoming",
-                icon: "sparkles",
-                tint: palette.primary,
-                targetFilter: .planned
-            )
+            // Left: Next Live Countdown Spotlight Bento Tile
+            Button {
+                if let nextLive {
+                    homePath.append(nextLive.id)
+                } else {
+                    withAnimation(DesignMotion.snappy) {
+                        viewModel.filter = .all
+                    }
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(nextLive != nil ? palette.primary : Color.secondary)
+                            .frame(width: 7, height: 7)
+                        Text(nextLive != nil ? "home.next_live" : "home.stats.total")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer()
+                        if nextLive != nil {
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
 
-            summaryStatChip(
-                value: attendedCount,
-                label: "home.stats.attended",
-                icon: "checkmark.seal.fill",
-                tint: ThemeSystem.successColor,
-                targetFilter: .attended
-            )
+                    Spacer(minLength: 4)
 
-            summaryStatChip(
-                value: totalCount,
-                label: "home.stats.total",
-                icon: "music.note.list",
-                tint: palette.secondaryGlow,
-                targetFilter: .all
-            )
+                    if let nextLive {
+                        Text(EventCountdownFormatter.shortText(until: nextLive.eventDate, now: now))
+                            .font(.system(size: 32, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+
+                        Text(nextLive.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    } else {
+                        Text("\(viewModel.events.count)")
+                            .font(.system(size: 34, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+
+                        Text("home.no_upcoming")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+                .background(
+                    palette.surface,
+                    in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                        .strokeBorder(palette.hairline, lineWidth: 1)
+                }
+                .shadow(color: palette.cardShadow, radius: 8, y: 3)
+            }
+            .buttonStyle(OshiPressButtonStyle(scale: 0.97))
+
+            // Right: Two stacked crisp stat bento tiles
+            VStack(spacing: 10) {
+                miniBentoStatTile(
+                    value: upcoming.count,
+                    label: "home.stats.upcoming",
+                    dotColor: palette.primary,
+                    targetFilter: .planned
+                )
+
+                miniBentoStatTile(
+                    value: attendedCount,
+                    label: "home.stats.attended",
+                    dotColor: ThemeSystem.successColor,
+                    targetFilter: .attended
+                )
+            }
+            .frame(width: 118)
         }
     }
 
-    private func summaryStatChip(
+    private func miniBentoStatTile(
         value: Int,
         label: LocalizedStringKey,
-        icon: String,
-        tint: Color,
+        dotColor: Color,
         targetFilter: LiveListViewModel.StatusFilter
     ) -> some View {
         let isSelected = viewModel.filter == targetFilter
         return Button {
             withAnimation(DesignMotion.snappy) {
-                viewModel.filter = targetFilter
+                viewModel.filter = isSelected ? .all : targetFilter
             }
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: icon)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(tint)
-                    Spacer()
+            HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(value)")
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(isSelected ? palette.onInk : .primary)
+                    Text(label)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isSelected ? palette.onInk.opacity(0.76) : .secondary)
+                        .lineLimit(1)
                 }
-
-                Text("\(value)")
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-
-                Text(label)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                Spacer(minLength: 2)
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 6, height: 6)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                    .fill(isSelected ? palette.background : palette.surface)
-                    .background(
-                        .ultraThinMaterial,
-                        in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                    )
-            }
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 51, alignment: .leading)
+            .background(
+                isSelected ? palette.ink : palette.surface,
+                in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? palette.border : palette.hairline,
-                        lineWidth: isSelected ? 1.2 : 0.85
-                    )
+                    .strokeBorder(isSelected ? Color.clear : palette.hairline, lineWidth: 1)
             }
-            .shadow(color: palette.cardShadow.opacity(0.65), radius: 8, y: 3)
+            .shadow(color: palette.cardShadow, radius: 6, y: 2)
         }
         .buttonStyle(OshiPressButtonStyle(scale: 0.96))
         .sensoryFeedback(.selection, trigger: viewModel.filter)
@@ -318,7 +370,7 @@ struct LiveListView: View {
                 settings.homeDisplayStyle = settings.homeDisplayStyle == .card ? .list : .card
             }
         } label: {
-            Image(systemName: settings.homeDisplayStyle == .card ? "list.bullet" : "rectangle.stack.fill")
+            Image(systemName: settings.homeDisplayStyle == .card ? "list.bullet" : "rectangle.stack")
                 .contentTransition(.symbolEffect(.replace))
         }
         .accessibilityLabel(Text("display_mode.title"))
@@ -342,80 +394,113 @@ struct LiveListView: View {
         .accessibilityIdentifier("addLiveButton")
     }
 
-    // MARK: - Empty States
+    // MARK: - Editorial Minimal Empty State
 
     private var emptyStageView: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 16) {
                 if let startupWarning {
                     warningBanner(startupWarning)
                         .padding(.horizontal, 18)
                         .padding(.top, 8)
                 }
 
-                Spacer(minLength: startupWarning == nil ? 36 : 12)
+                // Editorial Zine Ticket Hero Card
+                OshiSurfaceCard(cornerRadius: DesignRadius.hero, padding: 0) {
+                    VStack(spacing: 0) {
+                        // Top minimal ticket-stub graphic header
+                        HStack(alignment: .center) {
+                            HStack(spacing: 8) {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(palette.ink)
+                                    .frame(width: 42, height: 42)
+                                    .overlay {
+                                        Image(systemName: "ticket.fill")
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundStyle(palette.onInk)
+                                    }
 
-                OshiSurfaceCard(cornerRadius: DesignRadius.hero, padding: 28) {
-                    VStack(spacing: 20) {
-                        ZStack {
-                            Circle()
-                                .fill(palette.accentGradient.opacity(0.22))
-                                .frame(width: 96, height: 96)
-                                .blur(radius: 10)
-
-                            Circle()
-                                .fill(palette.background)
-                                .frame(width: 78, height: 78)
-                                .overlay {
-                                    Circle()
-                                        .strokeBorder(palette.border, lineWidth: 1.2)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("OSHI LIVE DIARY")
+                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                        .tracking(1.6)
+                                        .foregroundStyle(palette.primary)
+                                    Text("NO. 001")
+                                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                        .foregroundStyle(.secondary)
                                 }
+                            }
 
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 34, weight: .semibold))
-                                .foregroundStyle(palette.accentGradient)
-                                .symbolEffect(.pulse.byLayer)
+                            Spacer()
+
+                            Circle()
+                                .fill(palette.primary)
+                                .frame(width: 10, height: 10)
                         }
+                        .padding(.horizontal, 22)
+                        .padding(.top, 22)
+                        .padding(.bottom, 14)
 
-                        VStack(spacing: 8) {
-                            Text("list.empty.title")
-                                .font(.title2.weight(.bold))
-                                .multilineTextAlignment(.center)
+                        TicketPerforationDivider(notchRadius: 8)
 
-                            Text("list.empty.message")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .lineSpacing(3)
-                        }
+                        VStack(alignment: .leading, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("list.empty.title")
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(.primary)
 
-                        GlassEffectContainer(spacing: 12) {
+                                Text("list.empty.message")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineSpacing(4)
+                            }
+
                             VStack(spacing: 10) {
                                 Button {
                                     editorRoute = EditorRoute(event: nil)
                                 } label: {
-                                    Label("live.create_manually", systemImage: "square.and.pencil")
-                                        .font(.headline.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 6)
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "square.and.pencil")
+                                            .font(.subheadline.weight(.bold))
+                                        Text("live.create_manually")
+                                            .font(.subheadline.weight(.bold))
+                                    }
+                                    .foregroundStyle(palette.onInk)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 15)
+                                    .background(palette.ink, in: .capsule)
                                 }
-                                .buttonStyle(.glassProminent)
+                                .buttonStyle(OshiPressButtonStyle(scale: 0.98))
 
                                 Button {
                                     showsManualImport = true
                                 } label: {
-                                    Label("manual_import.title", systemImage: "square.and.arrow.down")
-                                        .font(.subheadline.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 4)
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "square.and.arrow.down")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(palette.primary)
+                                        Text("manual_import.title")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.primary)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(palette.surfaceSubtle, in: .capsule)
+                                    .overlay {
+                                        Capsule()
+                                            .strokeBorder(palette.hairline, lineWidth: 1)
+                                    }
                                 }
-                                .buttonStyle(.glass)
+                                .buttonStyle(OshiPressButtonStyle(scale: 0.98))
                             }
                         }
+                        .padding(.horizontal, 22)
+                        .padding(.top, 10)
+                        .padding(.bottom, 24)
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 18)
+                .padding(.top, startupWarning == nil ? 28 : 4)
             }
         }
         .scrollIndicators(.hidden)
@@ -425,7 +510,7 @@ struct LiveListView: View {
         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 26) {
             VStack(spacing: 10) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
-                    .font(.system(size: 30, weight: .medium))
+                    .font(.system(size: 28, weight: .medium))
                     .foregroundStyle(palette.primary)
 
                 Text("list.empty.title")
@@ -477,16 +562,16 @@ struct LiveListView: View {
                 onOpen: { homePath.append($0.id) },
                 onEdit: { editorRoute = EditorRoute(event: $0) }
             )
-            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            .transition(.opacity.combined(with: .scale(scale: 0.99)))
         case .list:
             eventList(events)
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                .transition(.opacity.combined(with: .scale(scale: 0.99)))
         }
     }
 
     private func eventList(_ events: [LiveEvent]) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            LazyVStack(spacing: 11) {
+            LazyVStack(spacing: 10) {
                 ForEach(events) { event in
                     EventLinkButton(
                         event: event,
@@ -509,9 +594,16 @@ struct LiveListView: View {
     private func warningBanner(_ message: String) -> some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
             .font(.footnote.weight(.medium))
-            .foregroundStyle(.orange)
+            .foregroundStyle(ThemeSystem.warningColor)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .glassEffect(.regular.tint(.orange.opacity(0.16)), in: .rect(cornerRadius: 18))
+            .background(
+                ThemeSystem.warningColor.opacity(0.10),
+                in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+                    .strokeBorder(ThemeSystem.warningColor.opacity(0.28), lineWidth: 1)
+            }
     }
 }

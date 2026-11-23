@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Card-style Home Stage Dashboard: upcoming ticket-poster hero carousel with
-/// dynamic countdown stub, attended photocard memories shelf, and fallback list
-/// for other filtered events.
+/// Card-style Home Stage Dashboard: full-bleed concert poster carousel,
+/// Cheki-framed attended memory shelf, and fallback list for other filtered events.
 struct HomeDashboardView: View {
     @Environment(\.oshiPalette) private var palette
     let events: [LiveEvent]
@@ -46,7 +45,7 @@ struct HomeDashboardView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     OshiSectionHeader(
                         title: "home.attended",
-                        systemImage: "checkmark.seal.fill",
+                        systemImage: "checkmark.seal",
                         count: history.count
                     )
                     .padding(.horizontal, 18)
@@ -59,7 +58,7 @@ struct HomeDashboardView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     OshiSectionHeader(
                         title: "home.other_events",
-                        systemImage: "rectangle.stack.fill",
+                        systemImage: "rectangle.stack",
                         count: others.count
                     )
                     .padding(.horizontal, 18)
@@ -84,17 +83,17 @@ struct HomeDashboardView: View {
     }
 
     private var noUpcomingCard: some View {
-        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 24) {
+        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 20) {
             HStack(spacing: 14) {
-                Image(systemName: "calendar.badge.clock")
-                    .font(.title2.weight(.semibold))
+                Image(systemName: "calendar")
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(palette.primary)
-                    .frame(width: 48, height: 48)
-                    .background(palette.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(width: 44, height: 44)
+                    .background(palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("home.no_upcoming")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("list.empty.message")
                         .font(.caption)
@@ -106,7 +105,7 @@ struct HomeDashboardView: View {
     }
 
     private func upcomingHero(events: [LiveEvent], now: Date) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             eventCarousel(events, now: now)
 
             if events.count > 1 {
@@ -120,24 +119,24 @@ struct HomeDashboardView: View {
 
     private func eventCarousel(_ events: [LiveEvent], now: Date) -> some View {
         GeometryReader { proxy in
-            let cardWidth = min(364, max(296, proxy.size.width - 36))
+            let cardWidth = min(356, max(292, proxy.size.width - 36))
             let horizontalMargin = max(18, (proxy.size.width - cardWidth) / 2)
 
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 14) {
                     ForEach(events) { event in
                         EventLinkButton(event: event, onOpen: onOpen, onEdit: onEdit) {
-                            eventHeroCard(event, now: now, width: cardWidth)
-                                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                    content
-                                        .scaleEffect(phase.isIdentity ? 1.0 : 0.91)
-                                        .opacity(phase.isIdentity ? 1.0 : 0.72)
-                                        .rotation3DEffect(
-                                            .degrees(phase.value * -6),
-                                            axis: (x: 0, y: 1, z: 0),
-                                            perspective: 0.65
-                                        )
-                                }
+                            HomeEventCarouselCard(
+                                event: event,
+                                imageStore: imageStore,
+                                width: cardWidth,
+                                now: now
+                            )
+                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                content
+                                    .scaleEffect(phase.isIdentity ? 1.0 : 0.93)
+                                    .opacity(phase.isIdentity ? 1.0 : 0.78)
+                            }
                         }
                         .zIndex(focusedEventID == event.id ? 1 : 0)
                     }
@@ -156,112 +155,12 @@ struct HomeDashboardView: View {
                 synchronizeFocus(with: events)
             }
         }
-        .frame(height: 558)
-    }
-
-    private func eventHeroCard(_ event: LiveEvent, now: Date, width: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            HomeEventCarouselCard(
-                event: event,
-                imageStore: imageStore,
-                width: width
-            )
-
-            TicketPerforationDivider(notchRadius: 9)
-
-            countdownStub(for: event, now: now)
-        }
-        .frame(width: width)
-        .background {
-            RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
-                .fill(palette.surfaceElevated)
-                .background(
-                    .ultraThinMaterial,
-                    in: RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
-                )
-        }
-        .clipShape(.rect(cornerRadius: DesignRadius.hero, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            palette.specularTop.opacity(palette.colorScheme == .dark ? 0.55 : 0.9),
-                            palette.border.opacity(0.45),
-                            palette.hairline
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.1
-                )
-        }
-        .shadow(
-            color: palette.colorScheme == .dark
-                ? palette.primary.opacity(0.18)
-                : palette.cardShadow,
-            radius: 20,
-            y: 10
-        )
-        .contentShape(.rect(cornerRadius: DesignRadius.hero))
-    }
-
-    private func countdownStub(for event: LiveEvent, now: Date) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Image(systemName: "timer")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(palette.primary)
-                    Text("home.selected_live_countdown")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                Text(EventCountdownFormatter.shortText(until: event.eventDate, now: now))
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
-                    .foregroundStyle(palette.accentGradient)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-
-            Spacer(minLength: 6)
-
-            VStack(alignment: .trailing, spacing: 5) {
-                Text(event.eventDate, format: .dateTime.year().month().day().weekday())
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(palette.onAccent)
-                    .frame(width: 30, height: 30)
-                    .background(palette.accentGradient, in: Circle())
-                    .shadow(color: palette.primary.opacity(0.35), radius: 6, y: 3)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
-        .background(
-            LinearGradient(
-                colors: [
-                    palette.background.opacity(0.55),
-                    palette.background.opacity(0.95)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .frame(height: 458)
     }
 
     private func historicalEvents(_ events: [LiveEvent]) -> some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 14) {
+            LazyHStack(spacing: 12) {
                 ForEach(events) { event in
                     EventLinkButton(event: event, onOpen: onOpen, onEdit: onEdit) {
                         HistoricalEventCard(
@@ -273,7 +172,7 @@ struct HomeDashboardView: View {
             }
             .scrollTargetLayout()
         }
-        .frame(height: 230)
+        .frame(height: 266)
         .scrollClipDisabled()
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.viewAligned)

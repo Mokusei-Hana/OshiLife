@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Dedicated chronological Schedule & Archive tab with live search, status
-/// filtering, and month-grouped concert timeline sections.
+/// Dedicated chronological Japanese Techo / Schedule tab with live search,
+/// monochrome status filter pills, and crisp monthly grouped timelines.
 struct LiveScheduleView: View {
     @Environment(\.oshiPalette) private var palette
     let events: [LiveEvent]
@@ -28,7 +28,7 @@ struct LiveScheduleView: View {
                 OshiCanvasBackground()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 18) {
                         StatusFilterRail(
                             selection: $filter,
                             counts: filterCounts
@@ -38,9 +38,9 @@ struct LiveScheduleView: View {
                         if filtered.isEmpty {
                             emptyState
                                 .padding(.horizontal, 18)
-                                .padding(.top, 24)
+                                .padding(.top, 20)
                         } else {
-                            LazyVStack(alignment: .leading, spacing: 22) {
+                            LazyVStack(alignment: .leading, spacing: 24) {
                                 ForEach(groups) { group in
                                     VStack(alignment: .leading, spacing: 10) {
                                         monthHeader(group)
@@ -132,24 +132,19 @@ struct LiveScheduleView: View {
     }
 
     private func monthHeader(_ group: MonthGroup) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(palette.accentGradient)
-                .frame(width: 8, height: 8)
-
+        HStack(spacing: 10) {
             Text(group.monthDate, format: .dateTime.year().month(.wide))
-                .font(.headline.weight(.bold))
+                .font(.subheadline.weight(.bold))
                 .foregroundStyle(.primary)
 
-            Spacer()
+            Rectangle()
+                .fill(palette.hairline)
+                .frame(height: 1)
 
             Text("schedule.count \(group.events.count)")
-                .font(.caption.weight(.semibold))
+                .font(.system(.caption2, design: .monospaced, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(palette.primary)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(palette.background, in: .capsule)
+                .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 2)
     }
@@ -157,11 +152,11 @@ struct LiveScheduleView: View {
     private var emptyState: some View {
         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 28) {
             VStack(spacing: 12) {
-                Image(systemName: searchText.isEmpty ? "calendar.badge.exclamationmark" : "magnifyingglass")
-                    .font(.system(size: 32, weight: .medium))
+                Image(systemName: searchText.isEmpty ? "calendar" : "magnifyingglass")
+                    .font(.system(size: 28, weight: .medium))
                     .foregroundStyle(palette.primary)
-                    .frame(width: 60, height: 60)
-                    .background(palette.background, in: Circle())
+                    .frame(width: 56, height: 56)
+                    .background(palette.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 Text(searchText.isEmpty ? "list.empty.title" : "schedule.empty.search")
                     .font(.headline.weight(.bold))

@@ -34,7 +34,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func configureUI() {
-        let brandPurple = UIColor(red: 0.784, green: 0.306, blue: 0.941, alpha: 1)
+        let brandCoral = UIColor(red: 1.0, green: 0.310, blue: 0.427, alpha: 1)
         view.backgroundColor = .clear
         preferredContentSize = CGSize(width: 420, height: 270)
 
@@ -48,20 +48,20 @@ final class ShareViewController: UIViewController {
             blurView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        iconContainer.backgroundColor = brandPurple.withAlphaComponent(0.16)
-        iconContainer.layer.cornerRadius = 26
+        iconContainer.backgroundColor = brandCoral.withAlphaComponent(0.14)
+        iconContainer.layer.cornerRadius = 16
         iconContainer.layer.cornerCurve = .continuous
         iconContainer.translatesAutoresizingMaskIntoConstraints = false
 
-        iconView.image = UIImage(systemName: "sparkles")
-        iconView.tintColor = brandPurple
-        iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+        iconView.image = UIImage(systemName: "ticket.fill")
+        iconView.tintColor = brandCoral
+        iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconContainer.addSubview(iconView)
 
         NSLayoutConstraint.activate([
-            iconContainer.widthAnchor.constraint(equalToConstant: 52),
-            iconContainer.heightAnchor.constraint(equalToConstant: 52),
+            iconContainer.widthAnchor.constraint(equalToConstant: 48),
+            iconContainer.heightAnchor.constraint(equalToConstant: 48),
             iconView.centerXAnchor.constraint(equalTo: iconContainer.centerXAnchor),
             iconView.centerYAnchor.constraint(equalTo: iconContainer.centerYAnchor)
         ])
@@ -78,11 +78,12 @@ final class ShareViewController: UIViewController {
         messageLabel.textAlignment = .center
         messageLabel.numberOfLines = 0
 
-        spinner.color = brandPurple
+        spinner.color = brandCoral
         spinner.startAnimating()
         actionButton.isHidden = true
         var buttonConfig = UIButton.Configuration.filled()
-        buttonConfig.baseBackgroundColor = brandPurple
+        buttonConfig.baseBackgroundColor = .label
+        buttonConfig.baseForegroundColor = .systemBackground
         buttonConfig.cornerStyle = .capsule
         buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 24)
         actionButton.configuration = buttonConfig

@@ -14,7 +14,7 @@ struct ManualXImportView: View {
                 OshiCanvasBackground()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 18) {
                         header
 
                         if let suggestion = viewModel.clipboardSuggestion {
@@ -25,9 +25,9 @@ struct ManualXImportView: View {
                         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack {
-                                    Label("manual_import.url.label", systemImage: "link")
-                                        .font(.subheadline.weight(.bold))
-                                        .foregroundStyle(.primary)
+                                    Text("manual_import.url.label")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.secondary)
 
                                     Spacer()
 
@@ -52,17 +52,15 @@ struct ManualXImportView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .lineLimit(2...4)
-                                .padding(14)
+                                .padding(13)
                                 .background(
-                                    palette.colorScheme == .dark
-                                        ? Color.white.opacity(0.06)
-                                        : Color.black.opacity(0.035),
+                                    palette.surfaceSubtle,
                                     in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                                 )
                                 .overlay {
                                     RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                                         .stroke(
-                                            viewModel.errorMessage != nil ? Color.red.opacity(0.6) : palette.hairline,
+                                            viewModel.errorMessage != nil ? ThemeSystem.errorColor.opacity(0.6) : palette.hairline,
                                             lineWidth: 0.9
                                         )
                                 }
@@ -73,7 +71,7 @@ struct ManualXImportView: View {
                                 if let errorMessage = viewModel.errorMessage {
                                     Label(errorMessage, systemImage: "exclamationmark.circle.fill")
                                         .font(.footnote.weight(.medium))
-                                        .foregroundStyle(.red)
+                                        .foregroundStyle(ThemeSystem.errorColor)
                                 }
                             }
                         }
@@ -88,20 +86,29 @@ struct ManualXImportView: View {
                             Group {
                                 if viewModel.isLoading {
                                     ProgressView()
-                                        .tint(palette.onAccent)
+                                        .tint(palette.onInk)
                                 } else {
-                                    Label("manual_import.action", systemImage: "square.and.arrow.down")
-                                        .font(.headline.weight(.bold))
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "square.and.arrow.down")
+                                            .font(.subheadline.weight(.bold))
+                                        Text("manual_import.action")
+                                            .font(.subheadline.weight(.bold))
+                                    }
                                 }
                             }
+                            .foregroundStyle(palette.onInk)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 15)
+                            .background(
+                                viewModel.canImport ? palette.ink : palette.ink.opacity(0.35),
+                                in: .capsule
+                            )
                         }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(OshiPressButtonStyle(scale: 0.98))
                         .disabled(!viewModel.canImport)
                         .accessibilityIdentifier("manualXImportButton")
                     }
-                    .padding(20)
+                    .padding(18)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .scrollIndicators(.hidden)
@@ -122,18 +129,16 @@ struct ManualXImportView: View {
     }
 
     private var header: some View {
-        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
+        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 16) {
             HStack(alignment: .top, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(palette.accentGradient)
-                        .frame(width: 50, height: 50)
-
-                    Image(systemName: "link.badge.plus")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(palette.onAccent)
-                }
-                .shadow(color: palette.primary.opacity(0.32), radius: 10, y: 4)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(palette.ink)
+                    .frame(width: 44, height: 44)
+                    .overlay {
+                        Image(systemName: "link.badge.plus")
+                            .font(.body.weight(.bold))
+                            .foregroundStyle(palette.onInk)
+                    }
 
                 Text("manual_import.message")
                     .font(.subheadline)
@@ -150,33 +155,29 @@ struct ManualXImportView: View {
                 viewModel.useClipboardSuggestion()
             }
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "doc.on.clipboard.fill")
-                        .foregroundStyle(palette.primary)
-                    Text("manual_import.clipboard.title")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                }
+            OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 16, tinted: true) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.on.clipboard.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(palette.primary)
+                        Text("manual_import.clipboard.title")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                    }
 
-                Text(url.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    Text(url.absoluteString)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
 
-                HStack(spacing: 4) {
                     Text("manual_import.clipboard.action")
                         .font(.caption.weight(.bold))
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.caption)
+                        .foregroundStyle(palette.primary)
+                        .padding(.top, 2)
                 }
-                .foregroundStyle(palette.primary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .contentShape(.rect)
         }
         .buttonStyle(OshiPressButtonStyle(scale: 0.98))
-        .glassEffect(.regular.tint(palette.primary.opacity(0.16)), in: .rect(cornerRadius: DesignRadius.large))
     }
 }

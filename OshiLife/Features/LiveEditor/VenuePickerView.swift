@@ -45,7 +45,7 @@ struct VenuePickerView: View {
                 if search.isResolving {
                     ProgressView("common.loading")
                         .padding(24)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+                        .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 }
             }
             .alert("common.error", isPresented: Binding(
@@ -63,10 +63,10 @@ struct VenuePickerView: View {
         OshiSurfaceCard(cornerRadius: DesignRadius.hero, padding: 26) {
             VStack(spacing: 12) {
                 Image(systemName: "mappin.and.ellipse")
-                    .font(.system(size: 32, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .foregroundStyle(ThemeSystem.locationColor)
-                    .frame(width: 64, height: 64)
-                    .background(ThemeSystem.locationColor.opacity(0.14), in: Circle())
+                    .frame(width: 56, height: 56)
+                    .background(ThemeSystem.locationColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 Text("venue.search.prompt.title")
                     .font(.headline.weight(.bold))
@@ -90,17 +90,17 @@ struct VenuePickerView: View {
             }
         } label: {
             OshiSurfaceCard(cornerRadius: DesignRadius.medium, padding: 14) {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
                     Image(systemName: "mappin.and.ellipse")
-                        .font(.body.weight(.semibold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(ThemeSystem.locationColor)
-                        .frame(width: 38, height: 38)
+                        .frame(width: 36, height: 36)
                         .background(
-                            ThemeSystem.locationColor.opacity(0.14),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            ThemeSystem.locationColor.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(suggestion.title)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)

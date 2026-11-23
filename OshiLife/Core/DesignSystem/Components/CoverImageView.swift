@@ -19,13 +19,13 @@ struct CoverImageView: View {
                     LinearGradient(
                         colors: [
                             .clear,
-                            .black.opacity(0.18),
-                            .black.opacity(0.62)
+                            .black.opacity(0.22),
+                            .black.opacity(0.76)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(height: 120)
+                    .frame(maxHeight: .infinity)
                     .allowsHitTesting(false)
                 }
             }
@@ -47,37 +47,31 @@ struct CoverImageView: View {
                     .scaledToFill()
                     .transition(.opacity)
             } else {
+                // Modern Japanese graphic poster placeholder (clean geometric grid + minimal typography mark)
                 ZStack {
                     LinearGradient(
-                        colors: [
-                            palette.primary.opacity(palette.colorScheme == .dark ? 0.55 : 0.72),
-                            palette.secondaryGlow.opacity(palette.colorScheme == .dark ? 0.42 : 0.55),
-                            palette.colorScheme == .dark
-                                ? Color(red: 0.12, green: 0.11, blue: 0.22)
-                                : Color(red: 0.24, green: 0.20, blue: 0.36).opacity(0.75)
-                        ],
+                        colors: palette.colorScheme == .dark
+                            ? [Color(red: 0.11, green: 0.11, blue: 0.14), Color(red: 0.07, green: 0.07, blue: 0.09)]
+                            : [Color(red: 0.14, green: 0.14, blue: 0.17), Color(red: 0.08, green: 0.08, blue: 0.10)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
 
-                    // Subtle penlight spotlight beams
-                    Circle()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(width: 180, height: 180)
-                        .blur(radius: 42)
-                        .offset(x: -55, y: -45)
+                    // Crisp editorial accent band
+                    Rectangle()
+                        .fill(palette.primary.opacity(0.22))
+                        .frame(width: 140)
+                        .rotationEffect(.degrees(-24))
+                        .offset(x: 68, y: -32)
 
-                    Circle()
-                        .fill(palette.secondaryGlow.opacity(0.35))
-                        .frame(width: 140, height: 140)
-                        .blur(radius: 36)
-                        .offset(x: 65, y: 55)
-
-                    VStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 34, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.92))
-                            .symbolRenderingMode(.hierarchical)
+                    VStack(spacing: 6) {
+                        Image(systemName: "ticket")
+                            .font(.system(size: 28, weight: .light))
+                            .foregroundStyle(.white.opacity(0.82))
+                        Text("LIVE PASS")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .tracking(2.4)
+                            .foregroundStyle(.white.opacity(0.45))
                     }
                     .accessibilityHidden(true)
                 }

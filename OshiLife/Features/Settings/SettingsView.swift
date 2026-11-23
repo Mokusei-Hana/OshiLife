@@ -20,7 +20,7 @@ struct SettingsView: View {
             OshiCanvasBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
                     liveThemePreviewCard
 
                     accentColorSection
@@ -34,7 +34,7 @@ struct SettingsView: View {
                     aboutSection
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 10)
+                .padding(.top, 8)
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
@@ -43,97 +43,84 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.large)
     }
 
-    // MARK: - Live Theme Preview Card
+    // MARK: - Editorial Live Pass Theme Preview
 
     private var liveThemePreviewCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "wand.and.stars")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(palette.primary)
-                Text("settings.preview.title")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 4)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("settings.preview.title")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    LinearGradient(
-                        colors: [
-                            palette.primary,
-                            palette.secondaryGlow,
-                            palette.primary.opacity(0.65)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    .frame(height: 112)
-
-                    Circle()
-                        .fill(Color.white.opacity(0.24))
-                        .frame(width: 140, height: 140)
-                        .blur(radius: 30)
-                        .offset(x: -24, y: -30)
-
-                    HStack(alignment: .center, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(palette.primary)
+                                .frame(width: 7, height: 7)
                             Text("settings.preview.sample_artist")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4)
-                                .glassEffect(.regular.tint(.black.opacity(0.22)), in: .capsule)
-
-                            Text("settings.preview.sample_event")
-                                .font(.headline.weight(.heavy))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-
-                            HStack(spacing: 5) {
-                                Image(systemName: "mappin.and.ellipse")
-                                    .font(.caption2)
-                                Text("settings.preview.sample_venue")
-                                    .font(.caption.weight(.medium))
-                            }
-                            .foregroundStyle(.white.opacity(0.9))
-                        }
-
-                        Spacer()
-
-                        VStack(spacing: 2) {
-                            Text("3d 12h")
-                                .font(.system(size: 16, weight: .heavy, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                            Image(systemName: "sparkles")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(.white.opacity(0.9))
+                                .foregroundStyle(palette.primary)
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .glassEffect(.regular.tint(.black.opacity(0.24)), in: .rect(cornerRadius: 16))
+
+                        Text("settings.preview.sample_event")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+
+                        HStack(spacing: 4) {
+                            Image(systemName: "mappin")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(ThemeSystem.locationColor)
+                            Text("settings.preview.sample_venue")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    .padding(16)
+
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("D-DAY")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.2)
+                            .foregroundStyle(.secondary)
+                        Text("3d 12h")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(palette.border, lineWidth: 0.9)
+                    }
                 }
+                .padding(16)
             }
-            .clipShape(.rect(cornerRadius: DesignRadius.large, style: .continuous))
+            .background(
+                palette.surface,
+                in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.26), lineWidth: 1)
+                    .strokeBorder(palette.hairline, lineWidth: 1)
             }
-            .shadow(color: palette.primary.opacity(0.28), radius: 18, y: 8)
-            .animation(DesignMotion.smooth, value: settings.accentColorMode)
-            .animation(DesignMotion.smooth, value: settings.oshiColor)
+            .shadow(color: palette.cardShadow, radius: 10, y: 3)
+            .animation(DesignMotion.snappy, value: settings.accentColorMode)
+            .animation(DesignMotion.snappy, value: settings.oshiColor)
         }
     }
 
-    // MARK: - Accent / Oshi Penlight Color Studio
+    // MARK: - Accent / Oshi Color Swatch Studio
 
     private var accentColorSection: some View {
-        OshiFormSection(title: "settings.accent_color_mode", systemImage: "paintpalette.fill") {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
+        OshiFormSection(title: "settings.accent_color_mode", systemImage: "paintpalette") {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 6) {
                     ForEach(AccentColorMode.allCases) { mode in
                         let isSelected = settings.accentColorMode == mode
                         Button {
@@ -145,40 +132,27 @@ struct SettingsView: View {
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
-                                .foregroundStyle(isSelected ? palette.onAccent : .primary)
+                                .foregroundStyle(isSelected ? palette.onInk : .secondary)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
+                                .padding(.vertical, 9)
                                 .padding(.horizontal, 6)
-                                .background {
-                                    if isSelected {
-                                        RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                                            .fill(palette.accentGradient)
-                                    } else {
-                                        RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                                            .fill(
-                                                palette.colorScheme == .dark
-                                                    ? Color.white.opacity(0.06)
-                                                    : Color.black.opacity(0.04)
-                                            )
-                                    }
-                                }
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                                        .stroke(isSelected ? Color.clear : palette.hairline, lineWidth: 0.75)
-                                }
+                                .background(
+                                    isSelected ? palette.ink : palette.surfaceSubtle,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                )
                         }
-                        .buttonStyle(OshiPressButtonStyle(scale: 0.96))
+                        .buttonStyle(OshiPressButtonStyle(scale: 0.97))
                         .sensoryFeedback(.selection, trigger: settings.accentColorMode)
                     }
                 }
 
                 if settings.accentColorMode == .oshiColor {
                     LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
-                        spacing: 12
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                        spacing: 10
                     ) {
                         ForEach(OshiColor.allCases) { oshiColor in
-                            oshiColorOrb(oshiColor)
+                            oshiColorTile(oshiColor)
                         }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
@@ -195,72 +169,52 @@ struct SettingsView: View {
                         HStack(spacing: 10) {
                             Circle()
                                 .fill(settings.customAccentColor.color)
-                                .frame(width: 24, height: 24)
+                                .frame(width: 22, height: 22)
                                 .overlay {
-                                    Circle().stroke(.white.opacity(0.5), lineWidth: 1.5)
+                                    Circle().stroke(palette.hairline, lineWidth: 1)
                                 }
                             Text("settings.accent.custom_color")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.medium))
                         }
                     }
                     .padding(12)
-                    .background(
-                        palette.colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03),
-                        in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                    )
+                    .background(palette.surfaceSubtle, in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous))
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
     }
 
-    private func oshiColorOrb(_ oshiColor: OshiColor) -> some View {
+    private func oshiColorTile(_ oshiColor: OshiColor) -> some View {
         let isSelected = settings.oshiColor == oshiColor
         let swatch = oshiColor.swatchColor(for: effectiveColorScheme)
-        let primary = oshiColor.primaryColor(for: effectiveColorScheme)
 
         return Button {
-            withAnimation(DesignMotion.bouncy) {
+            withAnimation(DesignMotion.snappy) {
                 settings.oshiColor = oshiColor
             }
         } label: {
             VStack(spacing: 7) {
                 ZStack {
-                    if isSelected {
-                        Circle()
-                            .fill(swatch.opacity(0.32))
-                            .frame(width: 48, height: 48)
-                            .blur(radius: 6)
-                    }
-
                     Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [swatch, oshiColor.secondaryGlowColor(for: effectiveColorScheme)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 36, height: 36)
+                        .fill(swatch)
+                        .frame(width: 30, height: 30)
                         .overlay {
                             Circle()
-                                .strokeBorder(
-                                    Color.white.opacity(isSelected ? 0.9 : 0.45),
-                                    lineWidth: isSelected ? 2.5 : 1
-                                )
+                                .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75)
                         }
-                        .shadow(color: primary.opacity(isSelected ? 0.45 : 0.16), radius: isSelected ? 8 : 3, y: 2)
 
                     if isSelected {
+                        Circle()
+                            .strokeBorder(palette.ink, lineWidth: 2)
+                            .frame(width: 38, height: 38)
+
                         Image(systemName: "checkmark")
-                            .font(.caption.weight(.black))
-                            .foregroundStyle(
-                                (oshiColor == .white || oshiColor == .yellow) ? .black : .white
-                            )
-                            .transition(.scale.combined(with: .opacity))
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundStyle((oshiColor == .white || oshiColor == .yellow) ? .black : .white)
                     }
                 }
-                .frame(height: 46)
+                .frame(height: 40)
 
                 Text(oshiColor.displayName)
                     .font(.caption2.weight(isSelected ? .bold : .medium))
@@ -270,21 +224,19 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .background(
-                isSelected
-                    ? primary.opacity(effectiveColorScheme == .dark ? 0.16 : 0.09)
-                    : Color.clear,
+                isSelected ? palette.surfaceSubtle : Color.clear,
                 in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                    .stroke(isSelected ? primary.opacity(0.45) : Color.clear, lineWidth: 1)
+                    .strokeBorder(isSelected ? palette.hairline : Color.clear, lineWidth: 1)
             }
         }
-        .buttonStyle(OshiPressButtonStyle(scale: 0.94))
+        .buttonStyle(OshiPressButtonStyle(scale: 0.95))
         .sensoryFeedback(.selection, trigger: settings.oshiColor)
     }
 
-    // MARK: - Appearance Mode Cards
+    // MARK: - Appearance Cards
 
     private var appearanceSection: some View {
         OshiFormSection(title: "settings.appearance.section", systemImage: "circle.lefthalf.filled") {
@@ -296,30 +248,25 @@ struct SettingsView: View {
                             settings.appearance = appearance
                         }
                     } label: {
-                        VStack(spacing: 9) {
+                        VStack(spacing: 8) {
                             appearancePreviewThumbnail(appearance)
-                                .frame(height: 54)
-                                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                                .frame(height: 50)
+                                .clipShape(.rect(cornerRadius: 10, style: .continuous))
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(isSelected ? palette.primary : palette.hairline, lineWidth: isSelected ? 2 : 0.85)
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(isSelected ? palette.ink : palette.hairline, lineWidth: isSelected ? 2 : 0.85)
                                 }
 
-                            HStack(spacing: 4) {
-                                Image(systemName: appearance.systemImage)
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(isSelected ? palette.primary : .secondary)
-                                Text(appearance.title)
-                                    .font(.caption.weight(isSelected ? .bold : .medium))
-                                    .foregroundStyle(isSelected ? .primary : .secondary)
-                                    .lineLimit(1)
-                            }
+                            Text(appearance.title)
+                                .font(.caption.weight(isSelected ? .bold : .medium))
+                                .foregroundStyle(isSelected ? .primary : .secondary)
+                                .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(8)
+                        .padding(6)
                         .background(
-                            isSelected ? palette.background : Color.clear,
-                            in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+                            isSelected ? palette.surfaceSubtle : Color.clear,
+                            in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                         )
                     }
                     .buttonStyle(OshiPressButtonStyle(scale: 0.96))
@@ -334,41 +281,38 @@ struct SettingsView: View {
         switch appearance {
         case .light:
             ZStack {
-                Color(red: 0.96, green: 0.96, blue: 0.98)
+                Color(red: 0.965, green: 0.965, blue: 0.957)
                 VStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 4).fill(palette.primary.opacity(0.8)).frame(width: 34, height: 10)
-                    RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.10)).frame(width: 46, height: 7)
+                    RoundedRectangle(cornerRadius: 3).fill(palette.primary).frame(width: 28, height: 8)
+                    RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.12)).frame(width: 44, height: 6)
                 }
             }
         case .dark:
             ZStack {
-                Color(red: 0.08, green: 0.08, blue: 0.13)
+                Color(red: 0.08, green: 0.08, blue: 0.10)
                 VStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 4).fill(palette.primary).frame(width: 34, height: 10)
-                    RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.18)).frame(width: 46, height: 7)
+                    RoundedRectangle(cornerRadius: 3).fill(palette.primary).frame(width: 28, height: 8)
+                    RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.18)).frame(width: 44, height: 6)
                 }
             }
         case .system:
             HStack(spacing: 0) {
-                Color(red: 0.96, green: 0.96, blue: 0.98)
-                Color(red: 0.08, green: 0.08, blue: 0.13)
+                Color(red: 0.965, green: 0.965, blue: 0.957)
+                Color(red: 0.08, green: 0.08, blue: 0.10)
             }
             .overlay {
                 Circle()
-                    .fill(palette.accentGradient)
-                    .frame(width: 18, height: 18)
-                    .overlay {
-                        Circle().stroke(.white.opacity(0.65), lineWidth: 1.5)
-                    }
+                    .fill(palette.primary)
+                    .frame(width: 14, height: 14)
             }
         }
     }
 
-    // MARK: - Home Display Style Cards
+    // MARK: - Home Display Style
 
     private var homeDisplaySection: some View {
-        OshiFormSection(title: "settings.home.section", systemImage: "rectangle.grid.1x2.fill") {
-            HStack(spacing: 12) {
+        OshiFormSection(title: "settings.home.section", systemImage: "rectangle.grid.1x2") {
+            HStack(spacing: 10) {
                 ForEach(HomeDisplayStyle.allCases) { style in
                     let isSelected = settings.homeDisplayStyle == style
                     Button {
@@ -376,27 +320,27 @@ struct SettingsView: View {
                             settings.homeDisplayStyle = style
                         }
                     } label: {
-                        VStack(spacing: 10) {
+                        VStack(spacing: 9) {
                             displayStyleWireframe(style, isSelected: isSelected)
-                                .frame(height: 62)
+                                .frame(height: 54)
 
-                            HStack(spacing: 6) {
+                            HStack(spacing: 5) {
                                 Image(systemName: style.systemImage)
                                     .font(.caption.weight(.bold))
                                 Text(style.title)
                                     .font(.subheadline.weight(isSelected ? .bold : .medium))
                             }
-                            .foregroundStyle(isSelected ? palette.primary : .secondary)
+                            .foregroundStyle(isSelected ? .primary : .secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(12)
                         .background(
-                            isSelected ? palette.background : palette.colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.03),
+                            isSelected ? palette.surfaceSubtle : Color.clear,
                             in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                                .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.4 : 0.85)
+                                .strokeBorder(isSelected ? palette.ink : palette.hairline, lineWidth: isSelected ? 1.6 : 0.85)
                         }
                     }
                     .buttonStyle(OshiPressButtonStyle(scale: 0.96))
@@ -411,32 +355,28 @@ struct SettingsView: View {
         let accent = isSelected ? palette.primary : Color.secondary.opacity(0.45)
         switch style {
         case .card:
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.22)).frame(width: 14, height: 42)
-                VStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.75)).frame(height: 30)
-                    RoundedRectangle(cornerRadius: 3).fill(accent.opacity(0.32)).frame(height: 10)
-                }
-                .frame(width: 44)
-                RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.22)).frame(width: 14, height: 42)
+            HStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 5).fill(Color.secondary.opacity(0.18)).frame(width: 12, height: 38)
+                RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.85)).frame(width: 38, height: 46)
+                RoundedRectangle(cornerRadius: 5).fill(Color.secondary.opacity(0.18)).frame(width: 12, height: 38)
             }
         case .list:
             VStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { _ in
                     HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 4).fill(accent.opacity(0.7)).frame(width: 14, height: 14)
-                        RoundedRectangle(cornerRadius: 3).fill(accent.opacity(0.3)).frame(width: 46, height: 9)
+                        RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3, height: 12)
+                        RoundedRectangle(cornerRadius: 3).fill(Color.secondary.opacity(0.25)).frame(width: 48, height: 8)
                     }
                 }
             }
         }
     }
 
-    // MARK: - Language Section
+    // MARK: - Language
 
     private var languageSection: some View {
         OshiFormSection(title: "settings.language.section", systemImage: "globe") {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 ForEach(AppLanguage.allCases) { language in
                     let isSelected = settings.language == language
                     Button {
@@ -450,15 +390,15 @@ struct SettingsView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             if isSelected {
-                                Image(systemName: "checkmark.circle.fill")
+                                Image(systemName: "checkmark")
+                                    .font(.caption.weight(.black))
                                     .foregroundStyle(palette.primary)
-                                    .transition(.scale.combined(with: .opacity))
                             }
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .background(
-                            isSelected ? palette.background : Color.clear,
+                            isSelected ? palette.surfaceSubtle : Color.clear,
                             in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                         )
                         .contentShape(.rect)
@@ -470,36 +410,33 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - About Section
+    // MARK: - About
 
     private var aboutSection: some View {
-        OshiFormSection(title: "settings.about.section", systemImage: "sparkles") {
+        OshiFormSection(title: "settings.about.section", systemImage: "info.circle") {
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(palette.accentGradient)
-                            .frame(width: 46, height: 46)
-                        Image(systemName: "sparkles")
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(palette.onAccent)
-                    }
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(palette.ink)
+                        .frame(width: 42, height: 42)
+                        .overlay {
+                            Image(systemName: "ticket.fill")
+                                .font(.body.weight(.bold))
+                                .foregroundStyle(palette.onInk)
+                        }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(versionInfo.applicationName)
                             .font(.headline.weight(.bold))
                         Text("v\(versionInfo.version) (\(versionInfo.build))")
-                            .font(.caption.weight(.medium))
-                            .monospacedDigit()
+                            .font(.system(.caption, design: .monospaced, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
 
                     Spacer()
                 }
-                .padding(.bottom, 4)
 
-                Divider()
-                    .overlay(palette.hairline)
+                Divider().overlay(palette.hairline)
 
                 Link(destination: ProjectLinks.github) {
                     aboutLinkRow(
@@ -519,11 +456,11 @@ struct SettingsView: View {
     }
 
     private func aboutLinkRow(title: LocalizedStringKey, systemImage: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: systemImage)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.primary)
-                .frame(width: 28)
+                .frame(width: 24)
             Text(title)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.primary)
@@ -532,7 +469,7 @@ struct SettingsView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .contentShape(.rect)
     }
 }
@@ -574,14 +511,6 @@ private extension AppAppearance {
         case .system: "settings.appearance.system"
         case .light: "settings.appearance.light"
         case .dark: "settings.appearance.dark"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .system: "iphone"
-        case .light: "sun.max.fill"
-        case .dark: "moon.stars.fill"
         }
     }
 }

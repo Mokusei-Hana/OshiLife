@@ -21,11 +21,11 @@ struct TicketEntryView: View {
                 ScrollView {
                     OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
                         VStack(alignment: .leading, spacing: 14) {
-                            OshiFieldRow("field.ticket_name", systemImage: "ticket.fill") {
+                            OshiFieldRow("field.ticket_name") {
                                 TextField("field.ticket_name", text: $name)
                             }
 
-                            OshiFieldRow("field.ticket_price", systemImage: "yensign.circle.fill") {
+                            OshiFieldRow("field.ticket_price") {
                                 HStack(spacing: 6) {
                                     Text("¥")
                                         .font(.headline.weight(.bold))
@@ -36,7 +36,7 @@ struct TicketEntryView: View {
                                 }
                             }
 
-                            OshiFieldRow("field.ticket_description", systemImage: "text.alignleft") {
+                            OshiFieldRow("field.ticket_description") {
                                 TextField("field.ticket_description", text: $descriptionText, axis: .vertical)
                                     .lineLimit(1...3)
                             }

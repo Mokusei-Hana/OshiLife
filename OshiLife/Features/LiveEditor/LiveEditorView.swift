@@ -20,7 +20,7 @@ struct LiveEditorView: View {
                 OshiCanvasBackground()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 18) {
                         if let duplicate {
                             duplicateBanner(duplicate)
                         }
@@ -98,11 +98,11 @@ struct LiveEditorView: View {
         OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 16, tinted: true) {
             VStack(alignment: .leading, spacing: 10) {
                 Label("import.duplicate.title", systemImage: "doc.on.doc.fill")
-                    .font(.headline.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(palette.primary)
 
                 Text("import.duplicate.message \(duplicate.title)")
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
 
                 Button("import.duplicate.open") {
@@ -116,8 +116,8 @@ struct LiveEditorView: View {
     private func importWarningBanner(_ warning: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label(warning, systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.orange)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(ThemeSystem.warningColor)
 
             Button {
                 Task { await viewModel.retryImportMetadata() }
@@ -126,7 +126,7 @@ struct LiveEditorView: View {
                     ProgressView()
                 } else {
                     Label("import.retry", systemImage: "arrow.clockwise")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                 }
             }
             .buttonStyle(.glass)
@@ -134,7 +134,14 @@ struct LiveEditorView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassEffect(.regular.tint(.orange.opacity(0.14)), in: .rect(cornerRadius: DesignRadius.large))
+        .background(
+            ThemeSystem.warningColor.opacity(0.10),
+            in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                .strokeBorder(ThemeSystem.warningColor.opacity(0.28), lineWidth: 1)
+        }
     }
 
     // MARK: - Cover Poster Studio
@@ -145,7 +152,7 @@ struct LiveEditorView: View {
     }
 
     private var coverSection: some View {
-        OshiFormSection(title: "field.cover", systemImage: "photo.artframe") {
+        OshiFormSection(title: "field.cover", systemImage: "photo") {
             VStack(spacing: 12) {
                 if hasCoverImage {
                     ZStack(alignment: .bottomTrailing) {
@@ -197,28 +204,32 @@ struct LiveEditorView: View {
                 } else {
                     let currentPalette = palette
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        VStack(spacing: 10) {
+                        VStack(spacing: 8) {
                             Image(systemName: "photo.badge.plus")
-                                .font(.system(size: 28, weight: .medium))
+                                .font(.system(size: 24, weight: .medium))
                                 .foregroundStyle(currentPalette.primary)
-                                .frame(width: 54, height: 54)
-                                .background(currentPalette.background, in: Circle())
+                                .frame(width: 48, height: 48)
+                                .background(currentPalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(currentPalette.hairline, lineWidth: 1)
+                                }
 
                             Text("cover.choose")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.primary)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 152)
+                        .frame(height: 140)
                         .background(
-                            currentPalette.background.opacity(0.45),
+                            currentPalette.surfaceSubtle,
                             in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
                                 .strokeBorder(
-                                    currentPalette.border.opacity(0.65),
-                                    style: StrokeStyle(lineWidth: 1.2, dash: [6, 5])
+                                    currentPalette.hairline,
+                                    style: StrokeStyle(lineWidth: 1, dash: [5, 5])
                                 )
                         }
                     }
@@ -241,19 +252,19 @@ struct LiveEditorView: View {
     // MARK: - Basic Info
 
     private var basicInfoSection: some View {
-        OshiFormSection(title: "editor.basic", systemImage: "sparkles") {
+        OshiFormSection(title: "editor.basic", systemImage: "text.alignleft") {
             VStack(alignment: .leading, spacing: 14) {
-                OshiFieldRow("field.artist", systemImage: "star.fill") {
+                OshiFieldRow("field.artist") {
                     TextField("field.artist", text: $viewModel.artistName)
                         .textContentType(.organizationName)
                 }
 
-                OshiFieldRow("field.title", systemImage: "music.note") {
+                OshiFieldRow("field.title") {
                     TextField("field.title", text: $viewModel.title, axis: .vertical)
                         .lineLimit(1...3)
                 }
 
-                OshiFieldRow("field.performers", systemImage: "person.3.fill") {
+                OshiFieldRow("field.performers") {
                     TextField("field.performers", text: $viewModel.performersText, axis: .vertical)
                         .lineLimit(1...3)
                 }
@@ -266,33 +277,37 @@ struct LiveEditorView: View {
                     HStack(spacing: 8) {
                         ForEach(LiveStatus.allCases) { status in
                             let isSelected = viewModel.status == status
+                            let dotColor: Color = switch status {
+                            case .planned: palette.primary
+                            case .attended: ThemeSystem.successColor
+                            case .cancelled: .secondary
+                            }
                             Button {
                                 withAnimation(DesignMotion.snappy) {
                                     viewModel.status = status
                                 }
                             } label: {
                                 HStack(spacing: 5) {
-                                    Image(systemName: status.systemImage)
-                                        .font(.caption.weight(.bold))
+                                    Circle()
+                                        .fill(isSelected ? dotColor : dotColor.opacity(0.75))
+                                        .frame(width: 6, height: 6)
                                     Text(status.localizedName)
                                         .font(.caption.weight(.bold))
                                         .lineLimit(1)
                                 }
-                                .foregroundStyle(isSelected ? .white : status.tint)
+                                .foregroundStyle(isSelected ? palette.onInk : .primary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                                 .background(
-                                    isSelected
-                                        ? status.tint
-                                        : status.tint.opacity(0.12),
-                                    in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
+                                    isSelected ? palette.ink : palette.surfaceSubtle,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 )
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                                        .stroke(status.tint.opacity(isSelected ? 0 : 0.25), lineWidth: 0.75)
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(isSelected ? Color.clear : palette.hairline, lineWidth: 0.75)
                                 }
                             }
-                            .buttonStyle(OshiPressButtonStyle(scale: 0.95))
+                            .buttonStyle(OshiPressButtonStyle(scale: 0.96))
                             .sensoryFeedback(.selection, trigger: viewModel.status)
                         }
                     }
@@ -334,12 +349,18 @@ struct LiveEditorView: View {
                             viewModel.eventDate = .now
                         }
                     } label: {
-                        Label("field.date.choose", systemImage: "calendar.badge.plus")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
+                        HStack(spacing: 8) {
+                            Image(systemName: "calendar.badge.plus")
+                                .foregroundStyle(palette.primary)
+                            Text("field.date.choose")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(palette.surfaceSubtle, in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous))
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(OshiPressButtonStyle(scale: 0.98))
                 }
 
                 Divider().overlay(palette.hairline)
@@ -387,27 +408,32 @@ struct LiveEditorView: View {
                 Button {
                     showsVenuePicker = true
                 } label: {
-                    Label("venue.choose", systemImage: "map.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
+                    HStack(spacing: 8) {
+                        Image(systemName: "map.fill")
+                        Text("venue.choose")
+                            .font(.subheadline.weight(.bold))
+                    }
+                    .foregroundStyle(palette.onInk)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(palette.ink, in: .capsule)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(OshiPressButtonStyle(scale: 0.98))
             } else {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         Image(systemName: "mappin.and.ellipse")
-                            .font(.body.weight(.semibold))
+                            .font(.subheadline.weight(.bold))
                             .foregroundStyle(ThemeSystem.locationColor)
                             .frame(width: 36, height: 36)
                             .background(
-                                ThemeSystem.locationColor.opacity(0.14),
+                                ThemeSystem.locationColor.opacity(0.12),
                                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                             )
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(viewModel.venue)
-                                .font(.headline.weight(.bold))
+                                .font(.subheadline.weight(.bold))
                             if !viewModel.address.isEmpty {
                                 Text(viewModel.address)
                                     .font(.caption)
@@ -416,20 +442,18 @@ struct LiveEditorView: View {
                         }
                     }
 
-                    GlassEffectContainer(spacing: 10) {
-                        HStack(spacing: 10) {
-                            Button("venue.change", systemImage: "map") {
-                                showsVenuePicker = true
-                            }
-                            .buttonStyle(.glass)
-
-                            Button("venue.clear", systemImage: "xmark", role: .destructive) {
-                                withAnimation(DesignMotion.snappy) {
-                                    viewModel.clearVenue()
-                                }
-                            }
-                            .buttonStyle(.glass)
+                    HStack(spacing: 8) {
+                        Button("venue.change", systemImage: "map") {
+                            showsVenuePicker = true
                         }
+                        .buttonStyle(.glass)
+
+                        Button("venue.clear", systemImage: "xmark", role: .destructive) {
+                            withAnimation(DesignMotion.snappy) {
+                                viewModel.clearVenue()
+                            }
+                        }
+                        .buttonStyle(.glass)
                     }
                 }
             }
@@ -439,11 +463,11 @@ struct LiveEditorView: View {
     // MARK: - Tickets
 
     private var ticketSection: some View {
-        OshiFormSection(title: "editor.tickets", systemImage: "ticket.fill") {
+        OshiFormSection(title: "editor.tickets", systemImage: "ticket") {
             VStack(alignment: .leading, spacing: 12) {
                 if viewModel.ticketOptions.isEmpty {
                     Text("ticket.empty")
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
                     Text("editor.tap_to_select_ticket")
@@ -495,21 +519,19 @@ struct LiveEditorView: View {
                                 } label: {
                                     Image(systemName: "minus.circle.fill")
                                         .font(.body)
-                                        .foregroundStyle(.red.opacity(0.85))
+                                        .foregroundStyle(.red.opacity(0.8))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(Text("common.delete"))
                             }
                             .padding(12)
                             .background(
-                                isSelected
-                                    ? palette.background
-                                    : palette.colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03),
+                                isSelected ? palette.background : palette.surfaceSubtle,
                                 in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                             )
                             .overlay {
                                 RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
-                                    .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.2 : 0.75)
+                                    .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.1 : 0.75)
                             }
                         }
                     }
@@ -518,12 +540,22 @@ struct LiveEditorView: View {
                 Button {
                     showsTicketEntry = true
                 } label: {
-                    Label("ticket.add", systemImage: "plus.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 3)
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .font(.caption.weight(.bold))
+                        Text("ticket.add")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(palette.surfaceSubtle, in: .capsule)
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(palette.hairline, lineWidth: 0.9)
+                    }
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(OshiPressButtonStyle(scale: 0.98))
             }
         }
     }
@@ -533,7 +565,7 @@ struct LiveEditorView: View {
     private var linksSection: some View {
         OshiFormSection(title: "editor.links", systemImage: "link") {
             VStack(alignment: .leading, spacing: 14) {
-                OshiFieldRow("field.ticket_url", systemImage: "ticket") {
+                OshiFieldRow("field.ticket_url") {
                     TextField("field.ticket_url", text: $viewModel.ticketURLString)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -543,7 +575,7 @@ struct LiveEditorView: View {
                     validationLabel("validation.ticket_url")
                 }
 
-                OshiFieldRow("field.source_url", systemImage: "globe") {
+                OshiFieldRow("field.source_url") {
                     TextField("field.source_url", text: $viewModel.sourceURLString)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -565,9 +597,7 @@ struct LiveEditorView: View {
                 .frame(minHeight: 120)
                 .padding(10)
                 .background(
-                    palette.colorScheme == .dark
-                        ? Color.white.opacity(0.06)
-                        : Color.black.opacity(0.035),
+                    palette.surfaceSubtle,
                     in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
                 )
                 .overlay {
@@ -583,25 +613,25 @@ struct LiveEditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("validation.title")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(.red)
+                .foregroundStyle(ThemeSystem.errorColor)
                 .padding(.horizontal, 4)
 
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(viewModel.validationMessages, id: \.self) { message in
                     Label(message, systemImage: "exclamationmark.circle.fill")
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(ThemeSystem.errorColor)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .background(
-                Color.red.opacity(palette.colorScheme == .dark ? 0.14 : 0.08),
+                ThemeSystem.errorColor.opacity(palette.colorScheme == .dark ? 0.14 : 0.08),
                 in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                    .stroke(Color.red.opacity(0.28), lineWidth: 0.9)
+                    .stroke(ThemeSystem.errorColor.opacity(0.28), lineWidth: 0.9)
             }
         }
     }
@@ -609,6 +639,6 @@ struct LiveEditorView: View {
     private func validationLabel(_ key: LocalizedStringKey) -> some View {
         Label(key, systemImage: "exclamationmark.circle.fill")
             .font(.caption.weight(.medium))
-            .foregroundStyle(.red)
+            .foregroundStyle(ThemeSystem.errorColor)
     }
 }

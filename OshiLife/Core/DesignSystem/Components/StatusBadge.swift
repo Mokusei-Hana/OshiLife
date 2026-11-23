@@ -6,58 +6,53 @@ struct StatusBadge: View {
         case compact
     }
 
+    @Environment(\.oshiPalette) private var palette
     let status: LiveStatus
     var style: Style = .glassOverlay
 
+    private var accent: Color {
+        switch status {
+        case .planned: palette.primary
+        case .attended: ThemeSystem.successColor
+        case .cancelled: .secondary
+        }
+    }
+
     var body: some View {
-        HStack(spacing: style == .compact ? 4 : 6) {
-            if status == .planned {
-                Circle()
-                    .fill(status.tint)
-                    .frame(width: style == .compact ? 6 : 7, height: style == .compact ? 6 : 7)
-                    .shadow(color: status.tint.opacity(0.7), radius: 3)
-            } else {
-                Image(systemName: status.systemImage)
-                    .font(style == .compact ? .caption2.weight(.bold) : .caption.weight(.semibold))
-            }
+        HStack(spacing: style == .compact ? 4 : 5) {
+            Circle()
+                .fill(accent)
+                .frame(width: style == .compact ? 5.5 : 6.5, height: style == .compact ? 5.5 : 6.5)
 
             Text(status.localizedName)
                 .font(style == .compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(foregroundColor)
-        .padding(.horizontal, style == .compact ? 8 : 11)
+        .foregroundStyle(style == .glassOverlay ? .white : (status == .cancelled ? .secondary : .primary))
+        .padding(.horizontal, style == .compact ? 8 : 10)
         .padding(.vertical, style == .compact ? 4 : 6)
-        .modifier(StatusBadgeBackground(status: status, style: style))
+        .modifier(StatusBadgeBackground(accent: accent, style: style, palette: palette))
         .accessibilityElement(children: .combine)
-    }
-
-    private var foregroundColor: Color {
-        switch style {
-        case .glassOverlay:
-            status == .cancelled ? .secondary : status.tint
-        case .compact:
-            status == .cancelled ? .secondary : status.tint
-        }
     }
 }
 
 private struct StatusBadgeBackground: ViewModifier {
-    let status: LiveStatus
+    let accent: Color
     let style: StatusBadge.Style
+    let palette: ThemePalette
 
     @ViewBuilder
     func body(content: Content) -> some View {
         switch style {
         case .glassOverlay:
             content
-                .glassEffect(.regular.tint(status.tint.opacity(0.18)), in: .capsule)
+                .glassEffect(.regular.tint(.black.opacity(0.32)), in: .capsule)
         case .compact:
             content
-                .background(status.tint.opacity(0.14), in: .capsule)
+                .background(palette.surfaceSubtle, in: .capsule)
                 .overlay {
                     Capsule()
-                        .stroke(status.tint.opacity(0.28), lineWidth: 0.75)
+                        .stroke(palette.hairline, lineWidth: 0.75)
                 }
         }
     }
