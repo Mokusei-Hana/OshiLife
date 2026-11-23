@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Opens an event on tap and offers editing from the context menu.
-/// Shared by every event presentation on the Home screen.
+/// Shared by every event presentation across Home and Schedule.
 struct EventLinkButton<Label: View>: View {
     let event: LiveEvent
     let onOpen: (LiveEvent) -> Void
@@ -21,10 +21,12 @@ struct EventLinkButton<Label: View>: View {
     }
 
     var body: some View {
-        Button(action: { onOpen(event) }) {
+        Button {
+            onOpen(event)
+        } label: {
             label()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OshiPressButtonStyle(scale: 0.978))
         .contextMenu {
             Button("common.edit", systemImage: "pencil") {
                 onEdit(event)

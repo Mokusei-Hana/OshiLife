@@ -3,29 +3,32 @@ import SwiftUI
 
 struct VenuePickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.oshiPalette) private var palette
     @State private var search = VenueSearchService()
 
     let onSelect: (VenueSelection) -> Void
 
     var body: some View {
         NavigationStack {
-            Group {
-                if search.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    ContentUnavailableView(
-                        "venue.search.prompt.title",
-                        systemImage: "mappin.and.ellipse",
-                        description: Text("venue.search.prompt.message")
-                    )
-                } else if search.suggestions.isEmpty, search.errorMessage == nil {
-                    ContentUnavailableView.search(text: search.query)
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 10) {
-                            ForEach(Array(search.suggestions.enumerated()), id: \.offset) { _, suggestion in
-                                suggestionButton(suggestion)
+            ZStack {
+                OshiCanvasBackground()
+
+                Group {
+                    if search.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        promptCard
+                            .padding(20)
+                    } else if search.suggestions.isEmpty, search.errorMessage == nil {
+                        ContentUnavailableView.search(text: search.query)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 10) {
+                                ForEach(Array(search.suggestions.enumerated()), id: \.offset) { _, suggestion in
+                                    suggestionButton(suggestion)
+                                }
                             }
+                            .padding(16)
                         }
-                        .padding(16)
+                        .scrollIndicators(.hidden)
                     }
                 }
             }
@@ -42,7 +45,7 @@ struct VenuePickerView: View {
                 if search.isResolving {
                     ProgressView("common.loading")
                         .padding(24)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                        .glassEffect(.regular, in: .rect(cornerRadius: 22))
                 }
             }
             .alert("common.error", isPresented: Binding(
@@ -56,6 +59,27 @@ struct VenuePickerView: View {
         }
     }
 
+    private var promptCard: some View {
+        OshiSurfaceCard(cornerRadius: DesignRadius.hero, padding: 26) {
+            VStack(spacing: 12) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(ThemeSystem.locationColor)
+                    .frame(width: 64, height: 64)
+                    .background(ThemeSystem.locationColor.opacity(0.14), in: Circle())
+
+                Text("venue.search.prompt.title")
+                    .font(.headline.weight(.bold))
+
+                Text("venue.search.prompt.message")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
     private func suggestionButton(_ suggestion: MKLocalSearchCompletion) -> some View {
         Button {
             Task {
@@ -65,31 +89,37 @@ struct VenuePickerView: View {
                 }
             }
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "mappin.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.tint)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(suggestion.title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !suggestion.subtitle.isEmpty {
-                        Text(suggestion.subtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+            OshiSurfaceCard(cornerRadius: DesignRadius.medium, padding: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(ThemeSystem.locationColor)
+                        .frame(width: 38, height: 38)
+                        .background(
+                            ThemeSystem.locationColor.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(suggestion.title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        if !suggestion.subtitle.isEmpty {
+                            Text(suggestion.subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.tertiary)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(.tertiary)
             }
-            .padding(16)
-            .background(.regularMaterial, in: .rect(cornerRadius: 20))
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OshiPressButtonStyle(scale: 0.98))
         .disabled(search.isResolving)
     }
 }

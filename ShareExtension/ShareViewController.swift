@@ -8,6 +8,8 @@ private struct ImportedShareInput: Sendable {
 
 @MainActor
 final class ShareViewController: UIViewController {
+    private let iconContainer = UIView()
+    private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -32,37 +34,72 @@ final class ShareViewController: UIViewController {
     }
 
     private func configureUI() {
-        view.backgroundColor = .systemBackground
-        preferredContentSize = CGSize(width: 420, height: 250)
+        let brandPurple = UIColor(red: 0.784, green: 0.306, blue: 0.941, alpha: 1)
+        view.backgroundColor = .clear
+        preferredContentSize = CGSize(width: 420, height: 270)
+
+        let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+        blurView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(blurView)
+        NSLayoutConstraint.activate([
+            blurView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            blurView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            blurView.topAnchor.constraint(equalTo: view.topAnchor),
+            blurView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        iconContainer.backgroundColor = brandPurple.withAlphaComponent(0.16)
+        iconContainer.layer.cornerRadius = 26
+        iconContainer.layer.cornerCurve = .continuous
+        iconContainer.translatesAutoresizingMaskIntoConstraints = false
+
+        iconView.image = UIImage(systemName: "sparkles")
+        iconView.tintColor = brandPurple
+        iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconContainer.addSubview(iconView)
+
+        NSLayoutConstraint.activate([
+            iconContainer.widthAnchor.constraint(equalToConstant: 52),
+            iconContainer.heightAnchor.constraint(equalToConstant: 52),
+            iconView.centerXAnchor.constraint(equalTo: iconContainer.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconContainer.centerYAnchor)
+        ])
 
         titleLabel.text = String(localized: "share.title")
-        titleLabel.font = .preferredFont(forTextStyle: .title2)
+        titleLabel.font = .preferredFont(forTextStyle: .title3)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textAlignment = .center
 
         messageLabel.text = String(localized: "share.processing")
-        messageLabel.font = .preferredFont(forTextStyle: .body)
+        messageLabel.font = .preferredFont(forTextStyle: .subheadline)
+        messageLabel.textColor = .secondaryLabel
         messageLabel.adjustsFontForContentSizeCategory = true
         messageLabel.textAlignment = .center
         messageLabel.numberOfLines = 0
 
+        spinner.color = brandPurple
         spinner.startAnimating()
         actionButton.isHidden = true
-        actionButton.configuration = .borderedProminent()
+        var buttonConfig = UIButton.Configuration.filled()
+        buttonConfig.baseBackgroundColor = brandPurple
+        buttonConfig.cornerStyle = .capsule
+        buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 24)
+        actionButton.configuration = buttonConfig
         actionButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
 
-        let stack = UIStackView(arrangedSubviews: [titleLabel, spinner, messageLabel, actionButton])
+        let stack = UIStackView(arrangedSubviews: [iconContainer, titleLabel, spinner, messageLabel, actionButton])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 18
+        stack.spacing = 14
         stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        blurView.contentView.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
-            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            actionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 140)
+            stack.leadingAnchor.constraint(equalTo: blurView.contentView.layoutMarginsGuide.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: blurView.contentView.layoutMarginsGuide.trailingAnchor, constant: -12),
+            stack.centerYAnchor.constraint(equalTo: blurView.contentView.centerYAnchor),
+            actionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 150)
         ])
     }
 

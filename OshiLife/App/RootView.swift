@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme) private var systemColorScheme
     private let liveStore: LiveStore
     private let imageStore: ImageStore
     private let pendingStore: PendingImportStore?
@@ -27,7 +27,8 @@ struct RootView: View {
     }
 
     var body: some View {
-        @Bindable var settings = settings
+        let effectiveColorScheme = settings.appearance.colorScheme ?? systemColorScheme
+        let palette = ThemeSystem.palette(for: settings, colorScheme: effectiveColorScheme)
         let localeOverride = settings.language.locale
 
         LiveListView(
@@ -37,10 +38,8 @@ struct RootView: View {
             startupWarning: startupWarning
         )
         .environment(settings)
-        .tint(ThemeSystem.palette(
-            for: settings,
-            colorScheme: settings.appearance.colorScheme ?? colorScheme
-        ).primary)
+        .environment(\.oshiPalette, palette)
+        .tint(palette.primary)
         .preferredColorScheme(settings.appearance.colorScheme)
         .transformEnvironment(\.locale) { locale in
             if let localeOverride {

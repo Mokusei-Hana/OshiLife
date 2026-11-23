@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LiveDetailView: View {
+    @Environment(\.oshiPalette) private var palette
     let event: LiveEvent
     let imageStore: ImageStore
     let onEdit: () -> Void
@@ -23,56 +24,76 @@ struct LiveDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                eventHeader
+        ZStack {
+            OshiCanvasBackground()
 
-                infoSection
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        eventHeader(now: context.date)
 
-                if !event.performers.isEmpty {
-                    detailSection("field.performers") {
-                        Text(event.performers.joined(separator: " / "))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                    }
-                }
+                        infoSection
 
-                if !event.ticketOptions.isEmpty || event.ticketURL != nil {
-                    ticketSection
-                }
+                        if !event.performers.isEmpty {
+                            performersSection
+                        }
 
-                if !event.notes.isEmpty {
-                    detailSection("field.notes") {
-                        Text(event.notes)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                    }
-                }
+                        if !event.ticketOptions.isEmpty || event.ticketURL != nil {
+                            ticketSection
+                        }
 
-                if event.sourceURL != nil {
-                    detailSection("detail.links") {
-                        GlassEffectContainer(spacing: 12) {
-                            VStack(spacing: 12) {
-                                if let sourceURL = event.sourceURL {
+                        if !event.notes.isEmpty {
+                            OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    sectionLabel("field.notes", systemImage: "note.text")
+                                    Text(event.notes)
+                                        .font(.body)
+                                        .lineSpacing(4)
+                                        .foregroundStyle(.primary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                        }
+
+                        if let sourceURL = event.sourceURL {
+                            OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    sectionLabel("detail.links", systemImage: "link")
                                     Link(destination: sourceURL) {
-                                        Label("detail.source", systemImage: "link")
-                                            .frame(maxWidth: .infinity)
+                                        HStack(spacing: 10) {
+                                            Image(systemName: "arrow.up.right.square.fill")
+                                                .foregroundStyle(palette.primary)
+                                            Text("detail.source")
+                                                .font(.subheadline.weight(.semibold))
+                                            Spacer()
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(.tertiary)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 4)
                                     }
                                     .buttonStyle(.glass)
                                 }
                             }
                         }
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
+                    .padding(.bottom, 32)
                 }
+                .scrollIndicators(.hidden)
             }
-            .padding(18)
         }
         .navigationTitle("detail.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("common.edit", systemImage: "pencil", action: onEdit)
-                Button("common.delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+                Button("common.delete", systemImage: "trash", role: .destructive) {
+                    confirmsDelete = true
+                }
             }
         }
         .confirmationDialog("delete.title", isPresented: $confirmsDelete, titleVisibility: .visible) {
@@ -91,67 +112,133 @@ struct LiveDetailView: View {
         }
     }
 
-    private var eventHeader: some View {
+    // MARK: - Hero Header
+
+    private func eventHeader(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            CoverImageView(
-                relativePath: event.coverImagePath,
-                imageStore: imageStore,
-                aspectRatio: 4.0 / 5.0
-            )
-            .clipShape(.rect(cornerRadius: DesignRadius.large))
-            .overlay(alignment: .topTrailing) {
-                StatusBadge(status: event.status)
+            ZStack {
+                CoverImageView(
+                    relativePath: event.coverImagePath,
+                    imageStore: imageStore,
+                    aspectRatio: 4.0 / 5.0,
+                    showsBottomScrim: true
+                )
+
+                VStack {
+                    HStack(alignment: .top) {
+                        DateStampBadge(date: event.eventDate, style: .glass)
+                        Spacer()
+                        StatusBadge(status: event.status, style: .glassOverlay)
+                    }
                     .padding(16)
+
+                    Spacer()
+
+                    if event.status == .planned, event.eventDate > now {
+                        HStack {
+                            HStack(spacing: 8) {
+                                Image(systemName: "timer")
+                                    .font(.caption.weight(.bold))
+                                Text("detail.countdown")
+                                    .font(.caption.weight(.semibold))
+                                    .opacity(0.85)
+                                Text(EventCountdownFormatter.shortText(until: event.eventDate, now: now))
+                                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                                    .monospacedDigit()
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .glassEffect(.regular.tint(palette.primary.opacity(0.40)), in: .capsule)
+
+                            Spacer()
+                        }
+                        .padding(16)
+                    }
+                }
             }
-            .shadow(color: .black.opacity(0.16), radius: 18, y: 10)
-            .frame(maxWidth: 520)
+            .clipShape(.rect(cornerRadius: DesignRadius.hero, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [palette.specularTop.opacity(0.7), palette.hairline],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.1
+                    )
+            }
+            .shadow(
+                color: palette.colorScheme == .dark
+                    ? palette.primary.opacity(0.22)
+                    : .black.opacity(0.16),
+                radius: 22,
+                y: 12
+            )
+            .frame(maxWidth: 500)
             .frame(maxWidth: .infinity, alignment: .center)
 
             VStack(alignment: .leading, spacing: 8) {
                 if !event.artistName.isEmpty {
                     Text(event.artistName)
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(palette.primary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background(palette.background, in: .capsule)
+                        .overlay {
+                            Capsule()
+                                .stroke(palette.border.opacity(0.55), lineWidth: 0.75)
+                        }
                 }
+
                 Text(event.title)
-                    .font(.largeTitle.bold())
+                    .font(.system(.title, design: .default, weight: .bold))
+                    .foregroundStyle(.primary)
                     .textSelection(.enabled)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var infoSection: some View {
-        detailSection("detail.information") {
-            VStack(alignment: .leading, spacing: 16) {
-                Label {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text(event.eventDate, format: .dateTime.year().month().day().weekday())
+    // MARK: - Information & Venue
 
-                        if event.openTime != nil || event.startTime != nil {
-                            HStack(alignment: .top, spacing: 16) {
-                                if let openTime = event.openTime {
-                                    timeDisplay(
-                                        title: "field.open_time",
-                                        time: openTime,
-                                        isProminent: false
-                                    )
-                                }
-                                if event.openTime != nil, event.startTime != nil {
-                                    Divider()
-                                }
-                                if let startTime = event.startTime {
-                                    timeDisplay(
-                                        title: "field.start_time",
-                                        time: startTime,
-                                        isProminent: true
-                                    )
-                                }
-                            }
+    private var infoSection: some View {
+        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
+            VStack(alignment: .leading, spacing: 16) {
+                sectionLabel("detail.information", systemImage: "calendar.badge.clock")
+
+                HStack(spacing: 12) {
+                    Image(systemName: "calendar")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.primary)
+                        .frame(width: 34, height: 34)
+                        .background(palette.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    Text(event.eventDate, format: .dateTime.year().month().day().weekday())
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+
+                if event.openTime != nil || event.startTime != nil {
+                    HStack(spacing: 12) {
+                        if let openTime = event.openTime {
+                            stageTimeTile(
+                                title: "field.open_time",
+                                time: openTime,
+                                isProminent: false
+                            )
+                        }
+
+                        if let startTime = event.startTime {
+                            stageTimeTile(
+                                title: "field.start_time",
+                                time: startTime,
+                                isProminent: true
+                            )
                         }
                     }
-                } icon: {
-                    Image(systemName: "calendar")
                 }
 
                 if !mapQuery.isEmpty {
@@ -160,37 +247,48 @@ struct LiveDetailView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "mappin.and.ellipse")
-                                .frame(width: 20)
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(ThemeSystem.locationColor)
+                                .frame(width: 38, height: 38)
+                                .background(
+                                    ThemeSystem.locationColor.opacity(0.14),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
 
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 3) {
                                 if !event.venue.isEmpty {
                                     Text(event.venue)
+                                        .font(.subheadline.weight(.bold))
                                         .foregroundStyle(.primary)
+                                        .multilineTextAlignment(.leading)
                                 }
                                 if !event.address.isEmpty {
                                     Text(event.address)
-                                        .font(.subheadline)
+                                        .font(.caption)
                                         .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.leading)
                                 }
                             }
 
                             Spacer(minLength: 8)
 
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                            Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(ThemeSystem.locationColor)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .padding(12)
                         .background(
                             ThemeSystem.locationColor.opacity(0.08),
-                            in: .rect(cornerRadius: DesignRadius.medium)
+                            in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
                         )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+                                .stroke(ThemeSystem.locationColor.opacity(0.24), lineWidth: 0.9)
+                        }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(OshiPressButtonStyle(scale: 0.98))
                     .accessibilityHint(Text("detail.open_maps"))
                     .accessibilityIdentifier("venueMapButton")
                     .confirmationDialog(
@@ -215,92 +313,192 @@ struct LiveDetailView: View {
         }
     }
 
-    private var ticketSection: some View {
-        detailSection("editor.tickets") {
+    private func stageTimeTile(
+        title: LocalizedStringKey,
+        time: Date,
+        isProminent: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(isProminent ? palette.primary : .secondary)
+
+            Text(time, format: .dateTime.hour().minute())
+                .font(.system(size: isProminent ? 28 : 24, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(isProminent ? .primary : .secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            isProminent ? palette.background : palette.surfaceElevated.opacity(0.65),
+            in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+                .stroke(isProminent ? palette.border.opacity(0.75) : palette.hairline, lineWidth: 0.9)
+        }
+    }
+
+    // MARK: - Performers Chip Cloud
+
+    private var performersSection: some View {
+        OshiSurfaceCard(cornerRadius: DesignRadius.large, padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(event.ticketOptions.enumerated()), id: \.element.id) { index, option in
-                    ticketRow(option, isSelected: option.id == event.selectedTicketID)
-                    if index < event.ticketOptions.count - 1 {
-                        Divider()
-                    }
-                }
+                sectionLabel("field.performers", systemImage: "person.3.fill")
 
-                if !event.ticketOptions.isEmpty, event.ticketActionURL != nil {
-                    Divider()
-                }
-
-                if let actionURL = event.ticketActionURL {
-                    Link(destination: actionURL) {
-                        if event.selectedTicketID == nil {
-                            Label("ticket.purchase", systemImage: "cart")
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            Label("ticket.open_purchased", systemImage: "ticket.fill")
-                                .frame(maxWidth: .infinity)
-                        }
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(Array(event.performers.enumerated()), id: \.offset) { _, performer in
+                        Text(performer)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(palette.background, in: .capsule)
+                            .overlay {
+                                Capsule()
+                                    .stroke(palette.border.opacity(0.45), lineWidth: 0.75)
+                            }
+                            .textSelection(.enabled)
                     }
-                    .buttonStyle(.glassProminent)
-                    .accessibilityIdentifier("ticketActionButton")
                 }
             }
         }
     }
 
-    private func timeDisplay(
-        title: LocalizedStringKey,
-        time: Date,
-        isProminent: Bool
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption.weight(isProminent ? .bold : .semibold))
-                .foregroundStyle(isProminent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            Text(time, format: .dateTime.hour().minute())
-                .font(isProminent ? .title.bold() : .title2.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(isProminent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+    // MARK: - Digital Ticket Pass Section
+
+    private var ticketSection: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    sectionLabel("editor.tickets", systemImage: "ticket.fill")
+                    Spacer()
+                    if let url = event.ticketURL, let platform = TicketPlatform.detect(from: url) {
+                        Text(platform.displayName)
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.primary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(palette.background, in: .capsule)
+                    }
+                }
+
+                if !event.ticketOptions.isEmpty {
+                    VStack(spacing: 10) {
+                        ForEach(event.ticketOptions) { option in
+                            ticketRow(option, isSelected: option.id == event.selectedTicketID)
+                        }
+                    }
+                }
+            }
+            .padding(18)
+
+            if let actionURL = event.ticketActionURL {
+                if !event.ticketOptions.isEmpty {
+                    TicketPerforationDivider(notchRadius: 8)
+                }
+
+                VStack(spacing: 0) {
+                    Link(destination: actionURL) {
+                        HStack(spacing: 8) {
+                            Image(systemName: event.selectedTicketID == nil ? "cart.fill" : "ticket.fill")
+                                .font(.subheadline.weight(.bold))
+                            Text(event.selectedTicketID == nil ? "ticket.purchase" : "ticket.open_purchased")
+                                .font(.headline.weight(.bold))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .accessibilityIdentifier("ticketActionButton")
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, event.ticketOptions.isEmpty ? 0 : 8)
+                .padding(.bottom, 18)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                .fill(palette.surface)
+                .background(
+                    .ultraThinMaterial,
+                    in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                )
+        }
+        .clipShape(.rect(cornerRadius: DesignRadius.large, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [palette.specularTop.opacity(0.65), palette.hairline],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        }
+        .shadow(color: palette.cardShadow, radius: 14, y: 6)
     }
 
-    private func ticketRow(_ option: TicketOption, isSelected: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+    private func ticketRow(_ option: TicketOption, isSelected: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(option.name)
-                    .font(.body.weight(isSelected ? .semibold : .medium))
+                HStack(spacing: 6) {
+                    Text(option.name)
+                        .font(.body.weight(isSelected ? .bold : .medium))
+                        .foregroundStyle(.primary)
+
+                    if isSelected {
+                        Label("ticket.selected", systemImage: "checkmark.circle.fill")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(palette.onAccent)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(palette.accentGradient, in: .capsule)
+                    }
+                }
+
                 if let description = option.description, !description.isEmpty {
                     Text(description)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if isSelected {
-                    Label("ticket.selected", systemImage: "checkmark.circle.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tint)
-                }
             }
+
             Spacer(minLength: 8)
+
             if let price = option.price {
                 Text("¥\(price.formatted())")
-                    .fontWeight(isSelected ? .bold : .regular)
+                    .font(.system(.headline, design: .rounded, weight: isSelected ? .heavy : .semibold))
+                    .foregroundStyle(isSelected ? palette.primary : .primary)
                     .monospacedDigit()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(13)
+        .background(
+            isSelected ? palette.background : palette.colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.028),
+            in: RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: DesignRadius.small, style: .continuous)
+                .stroke(isSelected ? palette.border : palette.hairline, lineWidth: isSelected ? 1.2 : 0.75)
+        }
         .textSelection(.enabled)
     }
 
-    private func detailSection<Content: View>(
-        _ title: LocalizedStringKey,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
-            content()
+    private func sectionLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(palette.primary)
+            Text(title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.primary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(.regularMaterial, in: .rect(cornerRadius: DesignRadius.large))
     }
 
     private var mapQuery: String {
@@ -318,6 +516,19 @@ struct LiveDetailView: View {
             )
         } catch {
             mapError = error.localizedDescription
+        }
+    }
+}
+
+private extension TicketPlatform {
+    var displayName: String {
+        switch self {
+        case .ePlus: "e+"
+        case .ticketPia: "Ticket Pia"
+        case .lawsonTicket: "L-tike"
+        case .livePocket: "LivePocket"
+        case .tiget: "TIGET"
+        case .zaiko: "ZAIKO"
         }
     }
 }

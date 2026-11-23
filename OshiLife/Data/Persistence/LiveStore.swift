@@ -3,9 +3,11 @@ import SwiftData
 
 @MainActor
 final class LiveStore {
+    private let container: ModelContainer
     private let context: ModelContext
 
     init(container: ModelContainer) {
+        self.container = container
         context = container.mainContext
         context.autosaveEnabled = false
     }
