@@ -20,10 +20,11 @@ struct CoverImageView: View {
             .overlay(alignment: .bottom) {
                 if showsBottomScrim {
                     LinearGradient(
-                        colors: [
-                            .clear,
-                            .black.opacity(0.22),
-                            .black.opacity(0.76)
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .clear, location: 0.56),
+                            .init(color: .black.opacity(0.18), location: 0.78),
+                            .init(color: .black.opacity(0.54), location: 1.0)
                         ],
                         startPoint: .top,
                         endPoint: .bottom

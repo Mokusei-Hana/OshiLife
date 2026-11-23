@@ -111,13 +111,20 @@ final class LiveEditorViewModel {
     }
 
     @discardableResult
-    func addTicketOption(name: String, price: Int?, description: String?) -> TicketOption? {
+    func addTicketOption(
+        name: String,
+        price: Int?,
+        seatNumber: String? = nil,
+        description: String?
+    ) -> TicketOption? {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return nil }
+        let trimmedSeat = seatNumber?.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedDescription = description?.trimmingCharacters(in: .whitespacesAndNewlines)
         let option = TicketOption(
             name: trimmedName,
             price: price,
+            seatNumber: trimmedSeat?.isEmpty == false ? trimmedSeat : nil,
             description: trimmedDescription?.isEmpty == false ? trimmedDescription : nil
         )
         ticketOptions.append(option)

@@ -171,7 +171,7 @@ struct HomeEventCarouselCard: View {
             RoundedRectangle(cornerRadius: DesignRadius.hero, style: .continuous)
                 .strokeBorder(Color.white.opacity(palette.colorScheme == .dark ? 0.14 : 0.28), lineWidth: 1)
         }
-        .shadow(color: palette.cardShadow.opacity(1.5), radius: 18, y: 8)
+        .shadow(color: palette.cardShadow, radius: 12, y: 5)
         .contentShape(.rect(cornerRadius: DesignRadius.hero))
         .onTapGesture { onOpen?() }
         .contextMenu {
@@ -187,13 +187,13 @@ struct HomeEventCarouselCard: View {
     // MARK: - Stage 3: Creamy Sakura Polaroid Keepsake Card
 
     private var attendedKeepsakeCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 11) {
             // Polaroid inset photo frame
             ZStack {
                 CoverImageView(
                     relativePath: event.coverImagePath,
                     imageStore: imageStore,
-                    height: 256,
+                    height: 274,
                     showsBottomScrim: false
                 )
 
@@ -225,7 +225,7 @@ struct HomeEventCarouselCard: View {
                     Spacer()
                 }
             }
-            .frame(height: 256)
+            .frame(height: 274)
             .clipShape(.rect(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -233,7 +233,7 @@ struct HomeEventCarouselCard: View {
             }
 
             // Airy Japanese Polaroid keepsake caption area
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 10, weight: .bold))
@@ -366,7 +366,9 @@ private struct LiveDayTicketCard: View {
     let onMarkAttended: (() -> Void)?
 
     @State private var tearProgress: CGFloat = 0
+    @State private var tearVerticalPull: CGFloat = 0
     @State private var isDraggingTear = false
+    @State private var isCompletingTear = false
     @State private var lastHapticStep = 0
     @State private var stubDetached = false
     @State private var showsPetals = false
@@ -379,19 +381,69 @@ private struct LiveDayTicketCard: View {
         event.selectedTicket ?? event.ticketOptions.first
     }
 
-    private let stubHeight: CGFloat = 122
+    private var hasTicketStubDetails: Bool {
+        primaryTicket != nil
+    }
+
+    private var stubHeight: CGFloat {
+        hasTicketStubDetails ? 128 : 72
+    }
+
+    /// Warm tactile Japanese matte cotton/washi ticket paper.
+    private var mainTicketPaperGradient: LinearGradient {
+        let isDark = palette.colorScheme == .dark
+        return LinearGradient(
+            stops: isDark
+                ? [
+                    .init(color: Color(red: 0.140, green: 0.125, blue: 0.145), location: 0.0),
+                    .init(color: Color(red: 0.120, green: 0.108, blue: 0.125), location: 1.0)
+                ]
+                : [
+                    .init(color: Color(red: 0.996, green: 0.988, blue: 0.976), location: 0.0),
+                    .init(color: Color(red: 0.986, green: 0.973, blue: 0.956), location: 1.0)
+                ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    /// Slightly warmer matte paper tone for the tear-off stub.
+    private var stubPaperGradient: LinearGradient {
+        let isDark = palette.colorScheme == .dark
+        return LinearGradient(
+            stops: isDark
+                ? [
+                    .init(color: Color(red: 0.128, green: 0.114, blue: 0.133), location: 0.0),
+                    .init(color: Color(red: 0.112, green: 0.100, blue: 0.118), location: 1.0)
+                ]
+                : [
+                    .init(color: Color(red: 0.982, green: 0.966, blue: 0.946), location: 0.0),
+                    .init(color: Color(red: 0.970, green: 0.952, blue: 0.930), location: 1.0)
+                ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    /// Fine tactile paper grain overlay.
+    private var pearlSheenOverlay: some View {
+        TicketPaperGrainOverlay()
+    }
 
     var body: some View {
         let effectiveProgress: CGFloat = stubDetached ? 1 : tearProgress
+        // Keep upperMainTicket strictly unrotated so iOS 26 Liquid Glass capsules never distort
+        let upperLift: CGFloat = stubDetached ? -2 : -effectiveProgress * 2.5
 
         ZStack {
             VStack(spacing: 0) {
-                // Upper Main Ticket (stays rock-solid, reveals serrated tear edge as stub peels)
+                // Upper Main Ticket (stays unrotated so Liquid Glass badges stay razor-sharp)
                 upperMainTicket
                     .overlay(alignment: .bottom) {
                         TicketSerratedTearEdge(progress: effectiveProgress)
                             .offset(y: 3)
                     }
+                    .offset(y: upperLift)
                     .contentShape(.rect(topLeadingRadius: DesignRadius.hero, topTrailingRadius: DesignRadius.hero))
                     .onTapGesture { onOpen?() }
                     .contextMenu {
@@ -406,32 +458,32 @@ private struct LiveDayTicketCard: View {
                     }
 
                 // Lower Detachable Stub:
-                // 1. Uncut right portion + stationary dashed perforation line (naturally covered by flap)
-                // 2. Curled paper underside peeling from left toward right
+                // 1. Uncut right portion (subtle tension tug) + stationary dashed perforation line
+                // 2. Organic curved paper peel underside drooping diagonally as you tear
                 // 3. Animated scissors badge on top tracking the tear vertex
                 ZStack(alignment: .topLeading) {
-                    // Uncut right portion of stub (clipped cleanly at tearX)
                     lowerTicketStub
+                        .rotationEffect(.degrees(stubDetached ? 0 : Double(effectiveProgress * 1.4)), anchor: .topTrailing)
+                        .offset(y: stubDetached ? 0 : effectiveProgress * 2.0)
                         .mask(alignment: .trailing) {
                             Rectangle()
                                 .frame(width: max(0, width * (1 - effectiveProgress)))
                         }
                         .opacity(stubDetached ? 0 : 1)
 
-                    // Stationary dashed perforation line under the curling paper flap
                     TicketPerforationLine(
                         progress: effectiveProgress,
                         isDetached: stubDetached
                     )
                     .offset(y: -2)
 
-                    // Curled paper underside peeling from left toward right (naturally covers dashes)
                     TicketPaperPeelFlap(
                         progress: effectiveProgress,
                         totalWidth: width,
                         stubHeight: stubHeight,
                         cornerRadius: DesignRadius.hero,
-                        isDetached: stubDetached
+                        isDetached: stubDetached,
+                        verticalPull: tearVerticalPull
                     )
                 }
                 .frame(width: width, height: stubHeight, alignment: .topLeading)
@@ -441,7 +493,7 @@ private struct LiveDayTicketCard: View {
                         isDragging: isDraggingTear,
                         isDetached: stubDetached
                     )
-                    .offset(y: -14)
+                    .offset(y: -14 + effectiveProgress * 2.0)
                 }
                 .contentShape(.rect)
                 .highPriorityGesture(tearGesture)
@@ -453,7 +505,7 @@ private struct LiveDayTicketCard: View {
             }
             .frame(width: width, height: height, alignment: .top)
             .scaleEffect(stubDetached ? 1.015 : 1.0)
-            .shadow(color: palette.cardShadow.opacity(1.5), radius: 18, y: 8)
+            .shadow(color: palette.cardShadow, radius: 12, y: 5)
 
             // Sakura Petal Burst overlay centered at the tear seam
             SakuraPetalBurstView(isActive: showsPetals)
@@ -468,7 +520,7 @@ private struct LiveDayTicketCard: View {
                 CoverImageView(
                     relativePath: event.coverImagePath,
                     imageStore: imageStore,
-                    height: 214,
+                    height: 202,
                     showsBottomScrim: true
                 )
 
@@ -500,7 +552,7 @@ private struct LiveDayTicketCard: View {
                     }
                 }
             }
-            .frame(height: 214)
+            .frame(height: 202)
             .clipShape(
                 .rect(
                     topLeadingRadius: DesignRadius.hero,
@@ -511,8 +563,8 @@ private struct LiveDayTicketCard: View {
                 )
             )
 
-            // Middle editorial ticket header info
-            VStack(alignment: .leading, spacing: 6) {
+            // Middle editorial ticket header info (compact natural height, no empty void above seam)
+            VStack(alignment: .leading, spacing: 5) {
                 Text("ADMIT ONE · LIVE ENTRY")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .tracking(1.4)
@@ -534,17 +586,18 @@ private struct LiveDayTicketCard: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 1)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 118, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
-            .padding(.top, 14)
-            .padding(.bottom, 14)
-            .background(palette.surface)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
+            .background(mainTicketPaperGradient)
+            .overlay(pearlSheenOverlay)
         }
         .background(
-            palette.surface,
+            mainTicketPaperGradient,
             in: UnevenRoundedRectangle(
                 topLeadingRadius: DesignRadius.hero,
                 bottomLeadingRadius: 0,
@@ -561,7 +614,7 @@ private struct LiveDayTicketCard: View {
                 topTrailingRadius: DesignRadius.hero,
                 style: .continuous
             )
-            .strokeBorder(palette.hairline, lineWidth: 1)
+            .strokeBorder(palette.primary.opacity(palette.colorScheme == .dark ? 0.22 : 0.16), lineWidth: 1)
             .mask(alignment: .top) {
                 Rectangle().padding(.bottom, 1.5)
             }
@@ -570,34 +623,84 @@ private struct LiveDayTicketCard: View {
 
     private var lowerTicketStub: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Practical Live-Day timing + barcode row
-            HStack(alignment: .center, spacing: 16) {
-                if event.openTime != nil || event.startTime != nil {
-                    if let openTime = event.openTime {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("OPEN")
-                                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                .tracking(1.1)
-                                .foregroundStyle(.secondary)
-                            Text(openTime, format: .dateTime.hour().minute())
-                                .font(.system(size: 18, weight: .heavy, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(.primary)
-                        }
+            // Symmetric Live-Day timing row (no barcode)
+            HStack(alignment: .center, spacing: 12) {
+                if let openTime = event.openTime, let startTime = event.startTime {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("OPEN")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(openTime, format: .dateTime.hour().minute())
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if let startTime = event.startTime {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("START")
-                                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                .tracking(1.1)
-                                .foregroundStyle(.secondary)
-                            Text(startTime, format: .dateTime.hour().minute())
-                                .font(.system(size: 18, weight: .heavy, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(palette.primary)
-                        }
+                    Rectangle()
+                        .fill(palette.hairline)
+                        .frame(width: 1, height: 28)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("START")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(startTime, format: .dateTime.hour().minute())
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                } else if let openTime = event.openTime {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("OPEN")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(openTime, format: .dateTime.hour().minute())
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(isToday ? "LIVE DAY" : "DATE")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(event.eventDate, format: .dateTime.month(.twoDigits).day(.twoDigits).weekday(.abbreviated))
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                } else if let startTime = event.startTime {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(isToday ? "LIVE DAY" : "DATE")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(event.eventDate, format: .dateTime.month(.twoDigits).day(.twoDigits).weekday(.abbreviated))
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("START")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                        Text(startTime, format: .dateTime.hour().minute())
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(isToday ? "LIVE DAY" : "DATE")
@@ -605,63 +708,82 @@ private struct LiveDayTicketCard: View {
                             .tracking(1.1)
                             .foregroundStyle(.secondary)
                         Text(event.eventDate, format: .dateTime.month(.twoDigits).day(.twoDigits).weekday(.abbreviated))
-                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            .font(.system(size: 17, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(palette.primary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                Spacer(minLength: 6)
-
-                TicketBarcodeView(height: 28)
             }
 
-            Rectangle()
-                .fill(palette.hairline)
-                .frame(height: 0.75)
+            // Only show bottom ticket/seat section when ticket details exist (Plan A 4-cell grid)
+            if let ticket = primaryTicket {
+                Rectangle()
+                    .fill(palette.hairline)
+                    .frame(height: 0.75)
 
-            // Ticket tier & price row
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(palette.primary)
-                    .frame(width: 5.5, height: 5.5)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("TICKET")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
 
-                if let ticket = primaryTicket {
-                    HStack(spacing: 4) {
                         Text(ticket.name)
-                            .font(.caption.weight(.semibold))
+                            .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
-                        if event.selectedTicketID == ticket.id {
-                            Text("(\(String(localized: "ticket.selected")))")
-                                .font(.caption2.weight(.medium))
+
+                        if let price = ticket.price {
+                            Text("¥\(price.formatted())")
+                                .font(.system(.caption, design: .rounded, weight: .semibold))
+                                .monospacedDigit()
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
                         }
                     }
-                } else {
-                    Text(event.status.localizedName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer(minLength: 6)
+                    if let seat = ticket.seatNumber, !seat.isEmpty {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("NO. / SEAT")
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                .tracking(1.1)
+                                .foregroundStyle(.secondary)
 
-                if let price = primaryTicket?.price {
-                    Text("¥\(price.formatted())")
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
+                            Text(seat)
+                                .font(.system(size: 20, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(palette.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    } else if event.selectedTicketID == ticket.id {
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text("STATUS")
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                .tracking(1.1)
+                                .foregroundStyle(.secondary)
+
+                            Text("ticket.selected")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(palette.primary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(palette.background, in: .capsule)
+                                .overlay {
+                                    Capsule().strokeBorder(palette.border, lineWidth: 0.8)
+                                }
+                        }
+                    }
                 }
             }
         }
         .padding(.horizontal, 18)
-        .padding(.top, 18)
-        .padding(.bottom, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, minHeight: stubHeight, alignment: .topLeading)
         .background(
-            palette.surface,
+            stubPaperGradient,
             in: UnevenRoundedRectangle(
                 topLeadingRadius: 0,
                 bottomLeadingRadius: DesignRadius.hero,
@@ -671,6 +793,18 @@ private struct LiveDayTicketCard: View {
             )
         )
         .overlay {
+            pearlSheenOverlay
+                .clipShape(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: DesignRadius.hero,
+                        bottomTrailingRadius: DesignRadius.hero,
+                        topTrailingRadius: 0,
+                        style: .continuous
+                    )
+                )
+        }
+        .overlay {
             UnevenRoundedRectangle(
                 topLeadingRadius: 0,
                 bottomLeadingRadius: DesignRadius.hero,
@@ -678,7 +812,7 @@ private struct LiveDayTicketCard: View {
                 topTrailingRadius: 0,
                 style: .continuous
             )
-            .strokeBorder(palette.hairline, lineWidth: 1)
+            .strokeBorder(palette.primary.opacity(palette.colorScheme == .dark ? 0.22 : 0.16), lineWidth: 1)
             .mask(alignment: .bottom) {
                 Rectangle().padding(.top, 1.5)
             }
@@ -693,27 +827,30 @@ private struct LiveDayTicketCard: View {
     }
 
     private var tearGesture: some Gesture {
-        DragGesture(minimumDistance: 10)
+        DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard !stubDetached else { return }
+                guard !stubDetached, !isCompletingTear else { return }
                 let dx = value.translation.width
                 let dy = value.translation.height
-                guard dx > 0, abs(dx) >= abs(dy) * 0.65 else {
+                // Only capture deliberate left-to-right drags on the stub;
+                // right-to-left swipes pass through to the horizontal carousel.
+                guard dx > 0, abs(dx) >= abs(dy) * 0.75 else {
                     if !isDraggingTear { return }
                     return
                 }
 
                 isDraggingTear = true
-                let travel = max(130, width - 64)
+                let travel = max(120, width - 72)
                 let nextProgress = min(max(dx / travel, 0), 1)
                 tearProgress = nextProgress
+                tearVerticalPull = dy
 
                 let step: Int
-                if nextProgress >= 0.80 {
+                if nextProgress >= 0.75 {
                     step = 3
-                } else if nextProgress >= 0.55 {
+                } else if nextProgress >= 0.48 {
                     step = 2
-                } else if nextProgress >= 0.25 {
+                } else if nextProgress >= 0.22 {
                     step = 1
                 } else {
                     step = 0
@@ -724,16 +861,28 @@ private struct LiveDayTicketCard: View {
                     let style: UIImpactFeedbackGenerator.FeedbackStyle = step == 3 ? .medium : .light
                     UIImpactFeedbackGenerator(style: style).impactOccurred()
                 }
+
+                // Auto-complete immediately once the user drags past 82%
+                if nextProgress >= 0.82 {
+                    completeTear()
+                }
             }
             .onEnded { value in
-                guard !stubDetached else { return }
-                let travel = max(130, width - 64)
+                guard !stubDetached, !isCompletingTear else { return }
+                let travel = max(120, width - 72)
+                let startedNearScissors = value.startLocation.x <= width * 0.55
                 let predictedProgress = value.predictedEndTranslation.width / travel
-                if tearProgress >= 0.65 || predictedProgress >= 0.88 {
+                let releaseThreshold: CGFloat = startedNearScissors ? 0.40 : 0.56
+                let flickCommit = startedNearScissors
+                    && value.translation.width >= 44
+                    && predictedProgress >= 0.48
+
+                if tearProgress >= releaseThreshold || flickCommit {
                     completeTear()
                 } else {
                     withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
                         tearProgress = 0
+                        tearVerticalPull = 0
                         isDraggingTear = false
                         lastHapticStep = 0
                     }
@@ -742,18 +891,30 @@ private struct LiveDayTicketCard: View {
     }
 
     private func completeTear() {
-        guard !stubDetached else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        withAnimation(.timingCurve(0.22, 0.85, 0.36, 1.0, duration: 0.46)) {
+        guard !stubDetached, !isCompletingTear else { return }
+        isCompletingTear = true
+        isDraggingTear = false
+
+        let remaining = max(0, 1 - tearProgress)
+        let peelDuration = max(0.14, min(0.28, Double(remaining) * 0.34))
+
+        // Phase 1: smoothly peel the remainder of the stub off the perforation seam
+        withAnimation(.easeOut(duration: peelDuration)) {
             tearProgress = 1
-            isDraggingTear = false
-            stubDetached = true
         }
-        showsPetals = true
 
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(460))
-            withAnimation(.spring(response: 0.60, dampingFraction: 0.82)) {
+            try? await Task.sleep(for: .milliseconds(Int(peelDuration * 1000)))
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            showsPetals = true
+
+            // Phase 2: detached stub falls away along a gravity arc
+            withAnimation(.easeIn(duration: 0.34)) {
+                stubDetached = true
+            }
+
+            try? await Task.sleep(for: .milliseconds(360))
+            withAnimation(.spring(response: 0.56, dampingFraction: 0.82)) {
                 onMarkAttended?()
             }
         }

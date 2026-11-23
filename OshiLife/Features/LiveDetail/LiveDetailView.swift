@@ -128,7 +128,7 @@ struct LiveDetailView: View {
                 relativePath: event.coverImagePath,
                 imageStore: imageStore,
                 aspectRatio: 4.0 / 5.0,
-                showsBottomScrim: true
+                showsBottomScrim: false
             )
             .overlay(alignment: .top) {
                 HStack(alignment: .center, spacing: 8) {
@@ -435,6 +435,18 @@ struct LiveDetailView: View {
                             .padding(.vertical, 2)
                             .background(palette.primary, in: .capsule)
                     }
+
+                    if let seat = option.seatNumber, !seat.isEmpty {
+                        Text(seat)
+                            .font(.system(.caption2, design: .monospaced, weight: .bold))
+                            .foregroundStyle(palette.primary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(palette.background, in: .capsule)
+                            .overlay {
+                                Capsule().strokeBorder(palette.border, lineWidth: 0.8)
+                            }
+                    }
                 }
 
                 if let description = option.description, !description.isEmpty {
@@ -519,6 +531,7 @@ private struct DetailTicketTearStub: View {
 
     @State private var tearProgress: CGFloat = 0
     @State private var isDragging = false
+    @State private var isCompletingTear = false
     @State private var lastHapticStep = 0
     @State private var stubDetached = false
     @State private var showsPetals = false
@@ -576,27 +589,38 @@ private struct DetailTicketTearStub: View {
             }
             .contentShape(.rect)
             .highPriorityGesture(
-                DragGesture(minimumDistance: 10)
+                DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        guard !stubDetached else { return }
+                        guard !stubDetached, !isCompletingTear else { return }
                         let dx = value.translation.width
                         let dy = value.translation.height
-                        guard dx > 0, abs(dx) >= abs(dy) * 0.65 else { return }
+                        guard dx > 0, abs(dx) >= abs(dy) * 0.75 else { return }
                         isDragging = true
-                        let travel = max(140, width - 40)
+                        let travel = max(120, width - 56)
                         let progress = min(max(dx / travel, 0), 1)
                         tearProgress = progress
 
-                        let step = progress >= 0.80 ? 3 : (progress >= 0.55 ? 2 : (progress >= 0.25 ? 1 : 0))
+                        let step = progress >= 0.75 ? 3 : (progress >= 0.48 ? 2 : (progress >= 0.22 ? 1 : 0))
                         if step > lastHapticStep {
                             lastHapticStep = step
                             UIImpactFeedbackGenerator(style: step == 3 ? .medium : .light).impactOccurred()
                         }
+
+                        if progress >= 0.82 {
+                            completeTear()
+                        }
                     }
                     .onEnded { value in
-                        guard !stubDetached else { return }
-                        let travel = max(140, width - 40)
-                        if tearProgress >= 0.62 || value.predictedEndTranslation.width / travel >= 0.85 {
+                        guard !stubDetached, !isCompletingTear else { return }
+                        let travel = max(120, width - 56)
+                        let startedNearScissors = value.startLocation.x <= width * 0.55
+                        let predictedProgress = value.predictedEndTranslation.width / travel
+                        let releaseThreshold: CGFloat = startedNearScissors ? 0.40 : 0.56
+                        let flickCommit = startedNearScissors
+                            && value.translation.width >= 44
+                            && predictedProgress >= 0.48
+
+                        if tearProgress >= releaseThreshold || flickCommit {
                             completeTear()
                         } else {
                             withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
@@ -654,8 +678,6 @@ private struct DetailTicketTearStub: View {
             }
 
             Spacer(minLength: 6)
-
-            TicketBarcodeView(height: 26)
         }
         .padding(.horizontal, 18)
         .padding(.top, 14)
@@ -663,16 +685,27 @@ private struct DetailTicketTearStub: View {
     }
 
     private func completeTear() {
-        guard !stubDetached else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        withAnimation(.timingCurve(0.22, 0.85, 0.36, 1.0, duration: 0.44)) {
+        guard !stubDetached, !isCompletingTear else { return }
+        isCompletingTear = true
+        isDragging = false
+
+        let remaining = max(0, 1 - tearProgress)
+        let peelDuration = max(0.14, min(0.28, Double(remaining) * 0.34))
+
+        withAnimation(.easeOut(duration: peelDuration)) {
             tearProgress = 1
-            isDragging = false
-            stubDetached = true
         }
-        showsPetals = true
+
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(440))
+            try? await Task.sleep(for: .milliseconds(Int(peelDuration * 1000)))
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            showsPetals = true
+
+            withAnimation(.easeIn(duration: 0.34)) {
+                stubDetached = true
+            }
+
+            try? await Task.sleep(for: .milliseconds(360))
             withAnimation(.spring(response: 0.56, dampingFraction: 0.82)) {
                 onMarkAttended()
             }

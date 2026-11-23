@@ -18,23 +18,25 @@ struct LiveListRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // Day column
+            // Day column (pure numeric day so CJK "21日" never wraps onto two lines)
             VStack(spacing: 1) {
                 Text(event.eventDate, format: .dateTime.month(.abbreviated))
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .textCase(.uppercase)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
 
-                Text(event.eventDate, format: .dateTime.day())
+                Text("\(Calendar.current.component(.day, from: event.eventDate))")
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
 
                 Text(event.eventDate, format: .dateTime.weekday(.abbreviated))
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .frame(width: 44)
+            .frame(width: 46)
 
             // Vertical status stripe
             Capsule()
@@ -55,6 +57,7 @@ struct LiveListRowView: View {
                     Spacer(minLength: 4)
 
                     StatusBadge(status: event.status, style: .compact)
+                        .fixedSize()
                 }
 
                 Text(event.title)
@@ -63,7 +66,7 @@ struct LiveListRowView: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
-                HStack(spacing: 8) {
+                HStack(spacing: 5) {
                     if !event.venue.isEmpty {
                         HStack(spacing: 3) {
                             Image(systemName: "mappin")
@@ -76,10 +79,17 @@ struct LiveListRowView: View {
                         }
                     }
 
+                    if !event.venue.isEmpty, event.startTime != nil {
+                        Text("·")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.quaternary)
+                    }
+
                     if let startTime = event.startTime {
                         Text(startTime, format: .dateTime.hour().minute())
                             .font(.system(.caption2, design: .monospaced, weight: .semibold))
                             .foregroundStyle(.secondary)
+                            .fixedSize()
                     }
                 }
 

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.oshiPalette) private var palette
     @Bindable var settings: AppSettings
     private let versionInfo: AppVersionInfo
+    @State private var showsOshiGroupPicker = false
 
     init(settings: AppSettings, versionInfo: AppVersionInfo = AppVersionInfo()) {
         self.settings = settings
@@ -20,8 +21,8 @@ struct SettingsView: View {
             OshiCanvasBackground()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    liveThemePreviewCard
+                VStack(alignment: .leading, spacing: 22) {
+                    oshiGroupHeroCard
 
                     accentColorSection
 
@@ -41,65 +42,117 @@ struct SettingsView: View {
         }
         .navigationTitle("settings.title")
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showsOshiGroupPicker) {
+            OshiGroupPickerSheet(settings: settings)
+        }
     }
 
-    // MARK: - Editorial Live Pass Theme Preview
+    // MARK: - Oshi Group Card
 
-    private var liveThemePreviewCard: some View {
+    private var oshiGroupHeroCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("settings.preview.title")
+            Text("settings.oshi_group.section")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
 
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(palette.primary)
-                                .frame(width: 7, height: 7)
-                            Text("settings.preview.sample_artist")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(palette.primary)
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    showsOshiGroupPicker = true
+                } label: {
+                    HStack(alignment: .center, spacing: 14) {
+                        OshiGroupIconView(
+                            group: settings.selectedOshiGroup,
+                            size: 52,
+                            cornerRadius: 15
+                        )
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let group = settings.selectedOshiGroup {
+                                HStack(spacing: 6) {
+                                    if let agency = group.agency, !agency.isEmpty {
+                                        Text(agency)
+                                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                            .tracking(0.8)
+                                            .foregroundStyle(palette.primary)
+                                    }
+
+                                    if let member = settings.selectedOshiMember {
+                                        Text("· \(member.name)")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+
+                                Text(group.name)
+                                    .font(.title3.weight(.bold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                            } else {
+                                Text("settings.oshi_group.unset_title")
+                                    .font(.headline.weight(.bold))
+                                    .foregroundStyle(.primary)
+
+                                Text("settings.oshi_group.unset_subtitle")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
                         }
 
-                        Text("settings.preview.sample_event")
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        Spacer(minLength: 8)
 
                         HStack(spacing: 4) {
-                            Image(systemName: "mappin")
+                            Text(settings.selectedOshiGroup == nil ? "settings.oshi_group.select" : "settings.oshi_group.change")
+                                .font(.caption.weight(.bold))
+                            Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(ThemeSystem.locationColor)
-                            Text("settings.preview.sample_venue")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundStyle(palette.primary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(palette.background, in: .capsule)
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(palette.border, lineWidth: 0.9)
                         }
                     }
-
-                    Spacer(minLength: 8)
-
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("D-DAY")
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .tracking(1.2)
-                            .foregroundStyle(.secondary)
-                        Text("3d 12h")
-                            .font(.system(size: 20, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(palette.primary)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(palette.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(palette.border, lineWidth: 0.9)
-                    }
+                    .padding(16)
+                    .contentShape(.rect)
                 }
-                .padding(16)
+                .buttonStyle(OshiPressButtonStyle(scale: 0.985))
+
+                if let group = settings.selectedOshiGroup, !group.members.isEmpty {
+                    Divider()
+                        .overlay(palette.hairline)
+                        .padding(.horizontal, 16)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 6) {
+                            Text("settings.oshi_group.members_label")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if let member = settings.selectedOshiMember {
+                                Text(member.name)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(palette.primary)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(group.members) { member in
+                                    memberChip(member)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                    }
+                    .padding(.vertical, 12)
+                }
             }
             .background(
                 palette.surface,
@@ -110,9 +163,54 @@ struct SettingsView: View {
                     .strokeBorder(palette.hairline, lineWidth: 1)
             }
             .shadow(color: palette.cardShadow, radius: 10, y: 3)
+            .animation(DesignMotion.snappy, value: settings.selectedOshiGroupID)
+            .animation(DesignMotion.snappy, value: settings.selectedOshiMemberID)
             .animation(DesignMotion.snappy, value: settings.accentColorMode)
             .animation(DesignMotion.snappy, value: settings.oshiColor)
         }
+    }
+
+    private func memberChip(_ member: OshiMember) -> some View {
+        let isSelected = settings.selectedOshiMemberID == member.id
+        let swatch = member.color?.swatchColor(for: effectiveColorScheme)
+
+        return Button {
+            withAnimation(DesignMotion.snappy) {
+                if isSelected {
+                    settings.selectOshiMember(nil, applyMemberColor: false)
+                } else {
+                    settings.selectOshiMember(member, applyMemberColor: true)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if let swatch {
+                    Circle()
+                        .fill(swatch)
+                        .frame(width: 8, height: 8)
+                        .overlay {
+                            Circle().strokeBorder(Color.black.opacity(0.14), lineWidth: 0.5)
+                        }
+                }
+
+                Text(member.name)
+                    .font(.caption.weight(isSelected ? .bold : .medium))
+                    .foregroundStyle(isSelected ? palette.onAccent : .primary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(
+                isSelected ? palette.primary : palette.surfaceSubtle,
+                in: .capsule
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(isSelected ? Color.clear : palette.hairline, lineWidth: 0.85)
+            }
+        }
+        .buttonStyle(OshiPressButtonStyle(scale: 0.96))
+        .sensoryFeedback(.selection, trigger: settings.selectedOshiMemberID)
     }
 
     // MARK: - Accent / Oshi Color Swatch Studio

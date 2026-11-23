@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LiveEditorView: View {
     @Environment(\.oshiPalette) private var palette
+    @Environment(AppSettings.self) private var settings: AppSettings?
     @Bindable var viewModel: LiveEditorViewModel
     let imageStore: ImageStore
     var duplicate: LiveEvent? = nil
@@ -84,10 +85,15 @@ struct LiveEditorView: View {
                 }
             }
             .sheet(isPresented: $showsTicketEntry) {
-                TicketEntryView { name, price, description in
-                    viewModel.addTicketOption(name: name, price: price, description: description)
+                TicketEntryView { name, price, seatNumber, description in
+                    viewModel.addTicketOption(
+                        name: name,
+                        price: price,
+                        seatNumber: seatNumber,
+                        description: description
+                    )
                 }
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
             }
         }
     }
@@ -257,6 +263,33 @@ struct LiveEditorView: View {
                 OshiFieldRow("field.artist") {
                     TextField("field.artist", text: $viewModel.artistName)
                         .textContentType(.organizationName)
+                }
+
+                if let group = settings?.selectedOshiGroup,
+                   viewModel.artistName.trimmingCharacters(in: .whitespacesAndNewlines) != group.name
+                {
+                    Button {
+                        withAnimation(DesignMotion.snappy) {
+                            viewModel.artistName = group.name
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "heart.fill")
+                                .font(.caption2.weight(.bold))
+                            Text(group.name)
+                                .font(.caption.weight(.bold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(palette.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(palette.background, in: .capsule)
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(palette.border, lineWidth: 0.9)
+                        }
+                    }
+                    .buttonStyle(OshiPressButtonStyle(scale: 0.96))
                 }
 
                 OshiFieldRow("field.title") {
@@ -489,9 +522,19 @@ struct LiveEditorView: View {
                                             .foregroundStyle(isSelected ? palette.primary : .secondary)
 
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(option.name)
-                                                .font(.subheadline.weight(isSelected ? .bold : .medium))
-                                                .foregroundStyle(.primary)
+                                            HStack(spacing: 6) {
+                                                Text(option.name)
+                                                    .font(.subheadline.weight(isSelected ? .bold : .medium))
+                                                    .foregroundStyle(.primary)
+                                                if let seat = option.seatNumber, !seat.isEmpty {
+                                                    Text(seat)
+                                                        .font(.system(.caption2, design: .monospaced, weight: .bold))
+                                                        .foregroundStyle(palette.primary)
+                                                        .padding(.horizontal, 6)
+                                                        .padding(.vertical, 2)
+                                                        .background(palette.background, in: .capsule)
+                                                }
+                                            }
                                             if let description = option.description, !description.isEmpty {
                                                 Text(description)
                                                     .font(.caption2)

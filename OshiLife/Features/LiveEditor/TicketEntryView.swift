@@ -5,9 +5,10 @@ struct TicketEntryView: View {
     @Environment(\.oshiPalette) private var palette
     @State private var name = ""
     @State private var priceText = ""
+    @State private var seatNumberText = ""
     @State private var descriptionText = ""
 
-    let onAdd: (String, Int?, String?) -> Void
+    let onAdd: (String, Int?, String?, String?) -> Void
 
     private var canAdd: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -36,6 +37,12 @@ struct TicketEntryView: View {
                                 }
                             }
 
+                            OshiFieldRow("field.ticket_seat") {
+                                TextField("field.ticket_seat_placeholder", text: $seatNumberText)
+                                    .textInputAutocapitalization(.characters)
+                                    .autocorrectionDisabled()
+                            }
+
                             OshiFieldRow("field.ticket_description") {
                                 TextField("field.ticket_description", text: $descriptionText, axis: .vertical)
                                     .lineLimit(1...3)
@@ -54,7 +61,12 @@ struct TicketEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.save") {
-                        onAdd(name, Int(priceText.trimmingCharacters(in: .whitespaces)), descriptionText)
+                        onAdd(
+                            name,
+                            Int(priceText.trimmingCharacters(in: .whitespaces)),
+                            seatNumberText,
+                            descriptionText
+                        )
                         dismiss()
                     }
                     .fontWeight(.bold)

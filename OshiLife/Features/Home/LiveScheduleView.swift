@@ -184,41 +184,69 @@ struct LiveScheduleView: View {
                             .frame(width: 7, height: 7)
                         Text(spotlightEvent != nil ? "home.next_live" : "home.stats.total")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(spotlightEvent != nil ? palette.primary : .secondary)
                             .lineLimit(1)
                         Spacer()
                         if spotlightEvent != nil {
                             Image(systemName: "arrow.up.right")
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(palette.primary.opacity(0.65))
                         }
                     }
 
                     Spacer(minLength: 4)
 
-                    if let liveDayEvent {
-                        Text(Calendar.current.isDate(liveDayEvent.eventDate, inSameDayAs: now) ? "TODAY" : "LIVE PASS")
-                            .font(.system(size: 28, weight: .heavy, design: .rounded))
-                            .foregroundStyle(palette.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                    if let spotlightEvent {
+                        HStack(alignment: .center, spacing: 9) {
+                            Capsule()
+                                .fill(palette.primary)
+                                .frame(width: 4, height: 28)
 
-                        Text(liveDayEvent.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                    } else if let nextLive = upcoming.first {
-                        Text(EventCountdownFormatter.shortText(until: nextLive.eventDate, now: now))
-                            .font(.system(size: 32, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(palette.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            Text(spotlightEvent.title)
+                                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                                .foregroundStyle(palette.primary)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.65)
+                                .multilineTextAlignment(.leading)
+                        }
 
-                        Text(nextLive.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            if spotlightEvent.eventDate > now {
+                                Text(EventCountdownFormatter.shortText(until: spotlightEvent.eventDate, now: now))
+                                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                                    .monospacedDigit()
+                                    .foregroundStyle(palette.onAccent)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(palette.primary, in: .capsule)
+                                    .fixedSize()
+                            } else if Calendar.current.isDate(spotlightEvent.eventDate, inSameDayAs: now) {
+                                Text("TODAY")
+                                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                                    .foregroundStyle(palette.onAccent)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(palette.primary, in: .capsule)
+                                    .fixedSize()
+                            }
+
+                            Text(spotlightEvent.eventDate, format: .dateTime.month(.defaultDigits).day())
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .fixedSize()
+
+                            if !spotlightEvent.artistName.isEmpty {
+                                Text("·")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.quaternary)
+                                Text(spotlightEvent.artistName)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
                     } else {
                         Text("\(events.count)")
                             .font(.system(size: 34, weight: .heavy, design: .rounded))
@@ -232,14 +260,21 @@ struct LiveScheduleView: View {
                     }
                 }
                 .padding(14)
-                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity, alignment: .topLeading)
                 .background(
-                    palette.surface,
+                    LinearGradient(
+                        colors: [
+                            spotlightEvent != nil ? palette.background.opacity(0.55) : palette.surface,
+                            palette.surface
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
                     in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
-                        .strokeBorder(palette.hairline, lineWidth: 1)
+                        .strokeBorder(spotlightEvent != nil ? palette.border : palette.hairline, lineWidth: 1)
                 }
                 .shadow(color: palette.cardShadow, radius: 8, y: 3)
             }
@@ -261,8 +296,9 @@ struct LiveScheduleView: View {
                     targetFilter: .attended
                 )
             }
-            .frame(width: 118)
+            .frame(width: 116)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func miniBentoStatTile(

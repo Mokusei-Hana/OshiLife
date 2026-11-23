@@ -37,7 +37,7 @@ struct HomeDashboardView: View {
 
         return LazyVStack(alignment: .leading, spacing: 26) {
             if !heroEvents.isEmpty || (shelfHistory.isEmpty && others.isEmpty) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
                     OshiSectionHeader(
                         title: staged.isEmpty && !allHistory.isEmpty ? "home.attended" : "home.upcoming",
                         systemImage: staged.isEmpty && !allHistory.isEmpty ? "checkmark.seal" : "sparkles",
@@ -135,41 +135,61 @@ struct HomeDashboardView: View {
             let cardWidth = min(356, max(292, proxy.size.width - 36))
             let horizontalMargin = max(18, (proxy.size.width - cardWidth) / 2)
 
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 14) {
-                    ForEach(events) { event in
-                        HomeEventCarouselCard(
-                            event: event,
-                            imageStore: imageStore,
-                            width: cardWidth,
-                            now: now,
-                            onOpen: { onOpen(event) },
-                            onEdit: { onEdit(event) },
-                            onMarkAttended: {
-                                recentlyTornIDs.insert(event.id)
-                                onMarkAttended(event)
-                            }
-                        )
-                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                            content
-                                .scaleEffect(phase.isIdentity ? 1.0 : 0.93)
-                                .opacity(phase.isIdentity ? 1.0 : 0.78)
-                        }
-                        .zIndex(focusedEventID == event.id ? 1 : 0)
+            if events.count == 1, let singleEvent = events.first {
+                HomeEventCarouselCard(
+                    event: singleEvent,
+                    imageStore: imageStore,
+                    width: cardWidth,
+                    now: now,
+                    onOpen: { onOpen(singleEvent) },
+                    onEdit: { onEdit(singleEvent) },
+                    onMarkAttended: {
+                        recentlyTornIDs.insert(singleEvent.id)
+                        onMarkAttended(singleEvent)
                     }
+                )
+                .frame(width: proxy.size.width, alignment: .center)
+                .onAppear {
+                    synchronizeFocus(with: events)
                 }
-                .scrollTargetLayout()
-            }
-            .scrollClipDisabled()
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $focusedEventID, anchor: .center)
-            .contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
-            .onAppear {
-                synchronizeFocus(with: events)
-            }
-            .onChange(of: events.map(\.id)) { _, _ in
-                synchronizeFocus(with: events)
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 14) {
+                        ForEach(events) { event in
+                            HomeEventCarouselCard(
+                                event: event,
+                                imageStore: imageStore,
+                                width: cardWidth,
+                                now: now,
+                                onOpen: { onOpen(event) },
+                                onEdit: { onEdit(event) },
+                                onMarkAttended: {
+                                    recentlyTornIDs.insert(event.id)
+                                    onMarkAttended(event)
+                                }
+                            )
+                            .id(event.id)
+                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                content
+                                    .scaleEffect(phase.isIdentity ? 1.0 : 0.93)
+                                    .opacity(phase.isIdentity ? 1.0 : 0.78)
+                            }
+                            .zIndex(focusedEventID == event.id ? 1 : 0)
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, horizontalMargin)
+                }
+                .scrollClipDisabled()
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $focusedEventID, anchor: .center)
+                .onAppear {
+                    synchronizeFocus(with: events)
+                }
+                .onChange(of: events.map(\.id)) { _, _ in
+                    synchronizeFocus(with: events)
+                }
             }
         }
         .frame(height: 478)
