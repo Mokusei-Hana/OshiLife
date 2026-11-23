@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Card-style Home Stage Dashboard: full-bleed concert poster carousel,
-/// Cheki-framed attended memory shelf, and fallback list for other filtered events.
+/// Card-style Home Stage Dashboard: 3-stage lifecycle hero carousel
+/// (Upcoming Poster -> Live-Day Scissors Ticket -> Sakura Polaroid Keepsake),
+/// attended memory shelf, and fallback list for other filtered events.
 struct HomeDashboardView: View {
     @Environment(\.oshiPalette) private var palette
     let events: [LiveEvent]
@@ -9,6 +10,9 @@ struct HomeDashboardView: View {
     @Binding var focusedEventID: UUID?
     let onOpen: (LiveEvent) -> Void
     let onEdit: (LiveEvent) -> Void
+    let onMarkAttended: (LiveEvent) -> Void
+
+    @State private var recentlyTornIDs: Set<UUID> = []
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -17,40 +21,49 @@ struct HomeDashboardView: View {
     }
 
     private func content(now: Date) -> some View {
-        let upcoming = LiveListViewModel.upcomingEvents(in: events, now: now)
-        let history = LiveListViewModel.historicalEvents(in: events)
-        let shownIDs = Set(upcoming.map(\.id)).union(history.map(\.id))
+        let staged = LiveListViewModel.stageEvents(
+            in: events,
+            now: now,
+            recentlyTornIDs: recentlyTornIDs
+        )
+        let allHistory = LiveListViewModel.historicalEvents(in: events)
+        // If there are no planned/staged events (e.g. attended filter or all attended),
+        // promote attended events into the hero carousel as Stage 3 Sakura Polaroid big cards.
+        let heroEvents = staged.isEmpty ? allHistory : staged
+        let heroIDs = Set(heroEvents.map(\.id))
+        let shelfHistory = allHistory.filter { !heroIDs.contains($0.id) }
+        let shownIDs = heroIDs.union(shelfHistory.map(\.id))
         let others = events.filter { !shownIDs.contains($0.id) }
 
         return LazyVStack(alignment: .leading, spacing: 26) {
-            if !upcoming.isEmpty || (history.isEmpty && others.isEmpty) {
+            if !heroEvents.isEmpty || (shelfHistory.isEmpty && others.isEmpty) {
                 VStack(alignment: .leading, spacing: 14) {
                     OshiSectionHeader(
-                        title: "home.upcoming",
-                        systemImage: "sparkles",
-                        count: upcoming.isEmpty ? nil : upcoming.count
+                        title: staged.isEmpty && !allHistory.isEmpty ? "home.attended" : "home.upcoming",
+                        systemImage: staged.isEmpty && !allHistory.isEmpty ? "checkmark.seal" : "sparkles",
+                        count: heroEvents.isEmpty ? nil : heroEvents.count
                     )
                     .padding(.horizontal, 18)
 
-                    if upcoming.isEmpty {
+                    if heroEvents.isEmpty {
                         noUpcomingCard
                             .padding(.horizontal, 18)
                     } else {
-                        upcomingHero(events: upcoming, now: now)
+                        upcomingHero(events: heroEvents, now: now)
                     }
                 }
             }
 
-            if !history.isEmpty {
+            if !shelfHistory.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     OshiSectionHeader(
                         title: "home.attended",
                         systemImage: "checkmark.seal",
-                        count: history.count
+                        count: shelfHistory.count
                     )
                     .padding(.horizontal, 18)
 
-                    historicalEvents(history)
+                    historicalEvents(shelfHistory)
                 }
             }
 
@@ -125,18 +138,22 @@ struct HomeDashboardView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 14) {
                     ForEach(events) { event in
-                        EventLinkButton(event: event, onOpen: onOpen, onEdit: onEdit) {
-                            HomeEventCarouselCard(
-                                event: event,
-                                imageStore: imageStore,
-                                width: cardWidth,
-                                now: now
-                            )
-                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                content
-                                    .scaleEffect(phase.isIdentity ? 1.0 : 0.93)
-                                    .opacity(phase.isIdentity ? 1.0 : 0.78)
+                        HomeEventCarouselCard(
+                            event: event,
+                            imageStore: imageStore,
+                            width: cardWidth,
+                            now: now,
+                            onOpen: { onOpen(event) },
+                            onEdit: { onEdit(event) },
+                            onMarkAttended: {
+                                recentlyTornIDs.insert(event.id)
+                                onMarkAttended(event)
                             }
+                        )
+                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                            content
+                                .scaleEffect(phase.isIdentity ? 1.0 : 0.93)
+                                .opacity(phase.isIdentity ? 1.0 : 0.78)
                         }
                         .zIndex(focusedEventID == event.id ? 1 : 0)
                     }
@@ -155,7 +172,7 @@ struct HomeDashboardView: View {
                 synchronizeFocus(with: events)
             }
         }
-        .frame(height: 458)
+        .frame(height: 478)
     }
 
     private func historicalEvents(_ events: [LiveEvent]) -> some View {

@@ -34,7 +34,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func configureUI() {
-        let brandCoral = UIColor(red: 1.0, green: 0.310, blue: 0.427, alpha: 1)
+        let brandSakura = UIColor(red: 0.949, green: 0.455, blue: 0.557, alpha: 1)
         view.backgroundColor = .clear
         preferredContentSize = CGSize(width: 420, height: 270)
 
@@ -48,13 +48,13 @@ final class ShareViewController: UIViewController {
             blurView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        iconContainer.backgroundColor = brandCoral.withAlphaComponent(0.14)
+        iconContainer.backgroundColor = brandSakura.withAlphaComponent(0.14)
         iconContainer.layer.cornerRadius = 16
         iconContainer.layer.cornerCurve = .continuous
         iconContainer.translatesAutoresizingMaskIntoConstraints = false
 
         iconView.image = UIImage(systemName: "ticket.fill")
-        iconView.tintColor = brandCoral
+        iconView.tintColor = brandSakura
         iconView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconContainer.addSubview(iconView)
@@ -78,7 +78,7 @@ final class ShareViewController: UIViewController {
         messageLabel.textAlignment = .center
         messageLabel.numberOfLines = 0
 
-        spinner.color = brandCoral
+        spinner.color = brandSakura
         spinner.startAnimating()
         actionButton.isHidden = true
         var buttonConfig = UIButton.Configuration.filled()

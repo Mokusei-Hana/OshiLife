@@ -3,6 +3,28 @@ import SwiftData
 
 typealias LiveEvent = OshiLifeSchemaV3.LiveEvent
 
+enum LiveCardStage: Equatable, Sendable {
+    case upcomingPoster
+    case liveDayTicket
+    case attendedKeepsake
+    case cancelled
+}
+
+extension LiveEvent {
+    func cardStage(now: Date = .now, calendar: Calendar = .current) -> LiveCardStage {
+        switch status {
+        case .attended:
+            return .attendedKeepsake
+        case .cancelled:
+            return .cancelled
+        case .planned:
+            let eventDay = calendar.startOfDay(for: eventDate)
+            let today = calendar.startOfDay(for: now)
+            return eventDay <= today ? .liveDayTicket : .upcomingPoster
+        }
+    }
+}
+
 extension OshiLifeSchemaV2 {
     @Model
     final class LiveEvent {

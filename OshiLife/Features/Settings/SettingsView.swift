@@ -132,12 +132,12 @@ struct SettingsView: View {
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
-                                .foregroundStyle(isSelected ? palette.onInk : .secondary)
+                                .foregroundStyle(isSelected ? palette.onAccent : .secondary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 9)
                                 .padding(.horizontal, 6)
                                 .background(
-                                    isSelected ? palette.ink : palette.surfaceSubtle,
+                                    isSelected ? palette.primary : palette.surfaceSubtle,
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 )
                         }
@@ -206,7 +206,7 @@ struct SettingsView: View {
 
                     if isSelected {
                         Circle()
-                            .strokeBorder(palette.ink, lineWidth: 2)
+                            .strokeBorder(palette.primary, lineWidth: 2)
                             .frame(width: 38, height: 38)
 
                         Image(systemName: "checkmark")
@@ -254,7 +254,7 @@ struct SettingsView: View {
                                 .clipShape(.rect(cornerRadius: 10, style: .continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(isSelected ? palette.ink : palette.hairline, lineWidth: isSelected ? 2 : 0.85)
+                                        .strokeBorder(isSelected ? palette.primary : palette.hairline, lineWidth: isSelected ? 2 : 0.85)
                                 }
 
                             Text(appearance.title)
@@ -281,7 +281,7 @@ struct SettingsView: View {
         switch appearance {
         case .light:
             ZStack {
-                Color(red: 0.965, green: 0.965, blue: 0.957)
+                Color(red: 0.980, green: 0.969, blue: 0.957)
                 VStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 3).fill(palette.primary).frame(width: 28, height: 8)
                     RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.12)).frame(width: 44, height: 6)
@@ -289,7 +289,7 @@ struct SettingsView: View {
             }
         case .dark:
             ZStack {
-                Color(red: 0.08, green: 0.08, blue: 0.10)
+                Color(red: 0.075, green: 0.067, blue: 0.078)
                 VStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 3).fill(palette.primary).frame(width: 28, height: 8)
                     RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.18)).frame(width: 44, height: 6)
@@ -297,8 +297,8 @@ struct SettingsView: View {
             }
         case .system:
             HStack(spacing: 0) {
-                Color(red: 0.965, green: 0.965, blue: 0.957)
-                Color(red: 0.08, green: 0.08, blue: 0.10)
+                Color(red: 0.980, green: 0.969, blue: 0.957)
+                Color(red: 0.075, green: 0.067, blue: 0.078)
             }
             .overlay {
                 Circle()
@@ -340,7 +340,7 @@ struct SettingsView: View {
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
-                                .strokeBorder(isSelected ? palette.ink : palette.hairline, lineWidth: isSelected ? 1.6 : 0.85)
+                                .strokeBorder(isSelected ? palette.primary : palette.hairline, lineWidth: isSelected ? 1.6 : 0.85)
                         }
                     }
                     .buttonStyle(OshiPressButtonStyle(scale: 0.96))
@@ -417,12 +417,12 @@ struct SettingsView: View {
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(palette.ink)
+                        .fill(palette.primary)
                         .frame(width: 42, height: 42)
                         .overlay {
                             Image(systemName: "ticket.fill")
                                 .font(.body.weight(.bold))
-                                .foregroundStyle(palette.onInk)
+                                .foregroundStyle(palette.onAccent)
                         }
 
                     VStack(alignment: .leading, spacing: 2) {

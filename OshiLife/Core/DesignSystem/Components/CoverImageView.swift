@@ -11,9 +11,12 @@ struct CoverImageView: View {
     @State private var image: UIImage?
 
     var body: some View {
-        coverContent
+        Color.clear
             .frame(maxWidth: .infinity)
             .modifier(CoverImageSize(height: height, aspectRatio: aspectRatio))
+            .overlay {
+                coverContent
+            }
             .overlay(alignment: .bottom) {
                 if showsBottomScrim {
                     LinearGradient(
@@ -47,31 +50,43 @@ struct CoverImageView: View {
                     .scaledToFill()
                     .transition(.opacity)
             } else {
-                // Modern Japanese graphic poster placeholder (clean geometric grid + minimal typography mark)
+                // Soft Japanese Sakura-accented poster gradient placeholder
                 ZStack {
                     LinearGradient(
                         colors: palette.colorScheme == .dark
-                            ? [Color(red: 0.11, green: 0.11, blue: 0.14), Color(red: 0.07, green: 0.07, blue: 0.09)]
-                            : [Color(red: 0.14, green: 0.14, blue: 0.17), Color(red: 0.08, green: 0.08, blue: 0.10)],
+                            ? [
+                                palette.primary.opacity(0.68),
+                                palette.primary.opacity(0.36),
+                                Color(red: 0.16, green: 0.12, blue: 0.16)
+                            ]
+                            : [
+                                palette.primary.opacity(0.76),
+                                palette.primary.opacity(0.52),
+                                palette.primary.opacity(0.26)
+                            ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
 
-                    // Crisp editorial accent band
-                    Rectangle()
-                        .fill(palette.primary.opacity(0.22))
-                        .frame(width: 140)
-                        .rotationEffect(.degrees(-24))
-                        .offset(x: 68, y: -32)
+                    // Subtle atmospheric light bloom
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(palette.colorScheme == .dark ? 0.14 : 0.28),
+                            Color.clear
+                        ],
+                        center: .topTrailing,
+                        startRadius: 10,
+                        endRadius: 220
+                    )
 
                     VStack(spacing: 6) {
                         Image(systemName: "ticket")
-                            .font(.system(size: 28, weight: .light))
-                            .foregroundStyle(.white.opacity(0.82))
+                            .font(.system(size: 26, weight: .light))
+                            .foregroundStyle(.white.opacity(0.84))
                         Text("LIVE PASS")
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
                             .tracking(2.4)
-                            .foregroundStyle(.white.opacity(0.45))
+                            .foregroundStyle(.white.opacity(0.60))
                     }
                     .accessibilityHidden(true)
                 }
@@ -87,7 +102,7 @@ private struct CoverImageSize: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let aspectRatio {
-            content.aspectRatio(aspectRatio, contentMode: .fill)
+            content.aspectRatio(aspectRatio, contentMode: .fit)
         } else {
             content.frame(height: height)
         }

@@ -11,8 +11,8 @@ struct CarouselPageIndicator: View {
                 ForEach(0..<numberOfPages, id: \.self) { index in
                     let isActive = index == currentPage
                     Capsule()
-                        .fill(isActive ? palette.ink : Color.primary.opacity(0.18))
-                        .frame(width: isActive ? 20 : 6, height: 6)
+                        .fill(isActive ? palette.primary : Color.primary.opacity(0.16))
+                        .frame(width: isActive ? 22 : 6, height: 6)
                         .animation(DesignMotion.snappy, value: currentPage)
                 }
             }

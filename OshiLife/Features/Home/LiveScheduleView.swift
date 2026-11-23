@@ -29,11 +29,17 @@ struct LiveScheduleView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
+                        if !events.isEmpty {
+                            scheduleBentoOverview(now: context.date)
+                                .padding(.horizontal, 18)
+                                .padding(.top, 4)
+                        }
+
                         StatusFilterRail(
                             selection: $filter,
                             counts: filterCounts
                         )
-                        .padding(.top, 4)
+                        .padding(.top, events.isEmpty ? 4 : 0)
 
                         if filtered.isEmpty {
                             emptyState
@@ -147,6 +153,161 @@ struct LiveScheduleView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 2)
+    }
+
+    // MARK: - Schedule Bento Stats Overview
+
+    private func scheduleBentoOverview(now: Date) -> some View {
+        let plannedAll = events.filter { $0.status == .planned }
+        let upcoming = LiveListViewModel.upcomingEvents(in: events, now: now)
+        let attendedCount = LiveListViewModel.historicalEvents(in: events).count
+        let liveDayEvent = LiveListViewModel.stageEvents(in: events, now: now).first {
+            $0.cardStage(now: now) == .liveDayTicket
+        }
+        let spotlightEvent = liveDayEvent ?? upcoming.first
+
+        return HStack(spacing: 10) {
+            // Left: Spotlight Bento Tile (Live Day / Next Live Countdown / Total)
+            Button {
+                if let spotlightEvent {
+                    onOpen(spotlightEvent)
+                } else {
+                    withAnimation(DesignMotion.snappy) {
+                        filter = .all
+                    }
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(spotlightEvent != nil ? palette.primary : Color.secondary)
+                            .frame(width: 7, height: 7)
+                        Text(spotlightEvent != nil ? "home.next_live" : "home.stats.total")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer()
+                        if spotlightEvent != nil {
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if let liveDayEvent {
+                        Text(Calendar.current.isDate(liveDayEvent.eventDate, inSameDayAs: now) ? "TODAY" : "LIVE PASS")
+                            .font(.system(size: 28, weight: .heavy, design: .rounded))
+                            .foregroundStyle(palette.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+
+                        Text(liveDayEvent.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    } else if let nextLive = upcoming.first {
+                        Text(EventCountdownFormatter.shortText(until: nextLive.eventDate, now: now))
+                            .font(.system(size: 32, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(palette.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+
+                        Text(nextLive.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    } else {
+                        Text("\(events.count)")
+                            .font(.system(size: 34, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+
+                        Text("home.no_upcoming")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+                .background(
+                    palette.surface,
+                    in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
+                        .strokeBorder(palette.hairline, lineWidth: 1)
+                }
+                .shadow(color: palette.cardShadow, radius: 8, y: 3)
+            }
+            .buttonStyle(OshiPressButtonStyle(scale: 0.97))
+
+            // Right: Stacked Pending & Attended stat tiles
+            VStack(spacing: 10) {
+                miniBentoStatTile(
+                    value: plannedAll.count,
+                    label: "home.stats.upcoming",
+                    dotColor: palette.primary,
+                    targetFilter: .planned
+                )
+
+                miniBentoStatTile(
+                    value: attendedCount,
+                    label: "home.stats.attended",
+                    dotColor: ThemeSystem.successColor,
+                    targetFilter: .attended
+                )
+            }
+            .frame(width: 118)
+        }
+    }
+
+    private func miniBentoStatTile(
+        value: Int,
+        label: LocalizedStringKey,
+        dotColor: Color,
+        targetFilter: LiveListViewModel.StatusFilter
+    ) -> some View {
+        let isSelected = filter == targetFilter
+        return Button {
+            withAnimation(DesignMotion.snappy) {
+                filter = isSelected ? .all : targetFilter
+            }
+        } label: {
+            HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(value)")
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(isSelected ? palette.onAccent : .primary)
+                    Text(label)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isSelected ? palette.onAccent.opacity(0.84) : .secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 2)
+                Circle()
+                    .fill(isSelected ? palette.onAccent : dotColor)
+                    .frame(width: 6, height: 6)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 51, alignment: .leading)
+            .background(
+                isSelected ? palette.primary : palette.surface,
+                in: RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: DesignRadius.medium, style: .continuous)
+                    .strokeBorder(isSelected ? Color.clear : palette.hairline, lineWidth: 1)
+            }
+            .shadow(color: palette.cardShadow, radius: 6, y: 2)
+        }
+        .buttonStyle(OshiPressButtonStyle(scale: 0.96))
+        .sensoryFeedback(.selection, trigger: filter)
     }
 
     private var emptyState: some View {

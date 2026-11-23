@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct LiveDetailView: View {
     @Environment(\.oshiPalette) private var palette
@@ -6,6 +7,7 @@ struct LiveDetailView: View {
     let imageStore: ImageStore
     let onEdit: () -> Void
     let onDelete: () -> Void
+    let onMarkAttended: (() -> Void)?
 
     @State private var confirmsDelete = false
     @State private var showsMapOptions = false
@@ -15,12 +17,14 @@ struct LiveDetailView: View {
         event: LiveEvent,
         imageStore: ImageStore,
         onEdit: @escaping () -> Void,
-        onDelete: @escaping () -> Void
+        onDelete: @escaping () -> Void,
+        onMarkAttended: (() -> Void)? = nil
     ) {
         self.event = event
         self.imageStore = imageStore
         self.onEdit = onEdit
         self.onDelete = onDelete
+        self.onMarkAttended = onMarkAttended
     }
 
     var body: some View {
@@ -38,8 +42,11 @@ struct LiveDetailView: View {
                             performersSection
                         }
 
-                        if !event.ticketOptions.isEmpty || event.ticketURL != nil {
-                            ticketSection
+                        if !event.ticketOptions.isEmpty
+                            || event.ticketURL != nil
+                            || (event.cardStage(now: context.date) == .liveDayTicket && onMarkAttended != nil)
+                        {
+                            ticketSection(now: context.date)
                         }
 
                         if !event.notes.isEmpty {
@@ -117,46 +124,38 @@ struct LiveDetailView: View {
 
     private func eventHeader(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            ZStack {
-                CoverImageView(
-                    relativePath: event.coverImagePath,
-                    imageStore: imageStore,
-                    aspectRatio: 4.0 / 5.0,
-                    showsBottomScrim: true
-                )
-
-                VStack {
-                    HStack(alignment: .center) {
-                        DateStampBadge(date: event.eventDate, style: .glass)
-                        Spacer()
-                        StatusBadge(status: event.status, style: .glassOverlay)
+            CoverImageView(
+                relativePath: event.coverImagePath,
+                imageStore: imageStore,
+                aspectRatio: 4.0 / 5.0,
+                showsBottomScrim: true
+            )
+            .overlay(alignment: .top) {
+                HStack(alignment: .center, spacing: 8) {
+                    DateStampBadge(date: event.eventDate, style: .glass)
+                    Spacer(minLength: 8)
+                    StatusBadge(status: event.status, style: .glassOverlay)
+                }
+                .padding(14)
+            }
+            .overlay(alignment: .bottomLeading) {
+                if event.status == .planned, event.eventDate > now {
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(palette.primary)
+                            .frame(width: 7, height: 7)
+                        Text("detail.countdown")
+                            .font(.caption.weight(.semibold))
+                            .opacity(0.84)
+                        Text(EventCountdownFormatter.shortText(until: event.eventDate, now: now))
+                            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                            .monospacedDigit()
                     }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular.tint(.black.opacity(0.36)), in: .capsule)
                     .padding(14)
-
-                    Spacer()
-
-                    if event.status == .planned, event.eventDate > now {
-                        HStack {
-                            HStack(spacing: 8) {
-                                Circle()
-                                    .fill(palette.primary)
-                                    .frame(width: 7, height: 7)
-                                Text("detail.countdown")
-                                    .font(.caption.weight(.semibold))
-                                    .opacity(0.84)
-                                Text(EventCountdownFormatter.shortText(until: event.eventDate, now: now))
-                                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                                    .monospacedDigit()
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 8)
-                            .glassEffect(.regular.tint(.black.opacity(0.36)), in: .capsule)
-
-                            Spacer()
-                        }
-                        .padding(14)
-                    }
                 }
             }
             .clipShape(.rect(cornerRadius: DesignRadius.hero, style: .continuous))
@@ -349,8 +348,10 @@ struct LiveDetailView: View {
 
     // MARK: - Wallet-Style Digital Ticket Pass
 
-    private var ticketSection: some View {
-        VStack(spacing: 0) {
+    private func ticketSection(now: Date) -> some View {
+        let canTearTicket = event.cardStage(now: now) == .liveDayTicket && onMarkAttended != nil
+
+        return VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     sectionLabel("editor.tickets", systemImage: "ticket")
@@ -387,15 +388,23 @@ struct LiveDetailView: View {
                         Text(event.selectedTicketID == nil ? "ticket.purchase" : "ticket.open_purchased")
                             .font(.subheadline.weight(.bold))
                     }
-                    .foregroundStyle(palette.onInk)
+                    .foregroundStyle(palette.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(palette.ink, in: .capsule)
+                    .background(palette.primary, in: .capsule)
                 }
                 .accessibilityIdentifier("ticketActionButton")
                 .padding(.horizontal, 18)
                 .padding(.top, event.ticketOptions.isEmpty ? 0 : 8)
-                .padding(.bottom, 18)
+                .padding(.bottom, canTearTicket ? 12 : 18)
+            }
+
+            if canTearTicket, let onMarkAttended {
+                DetailTicketTearStub(
+                    event: event,
+                    now: now,
+                    onMarkAttended: onMarkAttended
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -403,7 +412,6 @@ struct LiveDetailView: View {
             palette.surface,
             in: RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
         )
-        .clipShape(.rect(cornerRadius: DesignRadius.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: DesignRadius.large, style: .continuous)
                 .strokeBorder(palette.hairline, lineWidth: 1)
@@ -497,6 +505,177 @@ private extension TicketPlatform {
         case .livePocket: "LivePocket"
         case .tiget: "TIGET"
         case .zaiko: "ZAIKO"
+        }
+    }
+}
+
+/// Interactive scissors tear-off stub inside LiveDetailView so users can
+/// tear their ticket and mark the live as attended from the detail screen too.
+private struct DetailTicketTearStub: View {
+    @Environment(\.oshiPalette) private var palette
+    let event: LiveEvent
+    let now: Date
+    let onMarkAttended: () -> Void
+
+    @State private var tearProgress: CGFloat = 0
+    @State private var isDragging = false
+    @State private var lastHapticStep = 0
+    @State private var stubDetached = false
+    @State private var showsPetals = false
+
+    private var primaryTicket: TicketOption? {
+        event.selectedTicket ?? event.ticketOptions.first
+    }
+
+    private let stubHeight: CGFloat = 78
+
+    var body: some View {
+        let effectiveProgress: CGFloat = stubDetached ? 1 : tearProgress
+
+        GeometryReader { proxy in
+            let width = max(120, proxy.size.width)
+
+            ZStack(alignment: .topLeading) {
+                // Uncut right portion stays flush and unmoved
+                stubContent
+                    .frame(width: width, height: stubHeight)
+                    .background(palette.surface)
+                    .mask(alignment: .trailing) {
+                        Rectangle()
+                            .frame(width: max(0, width * (1 - effectiveProgress)))
+                    }
+                    .opacity(stubDetached ? 0 : 1)
+
+                // Stationary dashed perforation line under the curling paper flap
+                TicketPerforationLine(
+                    progress: effectiveProgress,
+                    isDetached: stubDetached
+                )
+                .offset(y: -2)
+
+                // Realistic curled paper flap peeling from left to right
+                TicketPaperPeelFlap(
+                    progress: effectiveProgress,
+                    totalWidth: width,
+                    stubHeight: stubHeight,
+                    cornerRadius: DesignRadius.large,
+                    isDetached: stubDetached
+                )
+
+                // Scissors badge on top at the exact tear vertex
+                TicketScissorsBadge(
+                    progress: effectiveProgress,
+                    isDragging: isDragging,
+                    isDetached: stubDetached
+                )
+                .offset(y: -14)
+
+                SakuraPetalBurstView(isActive: showsPetals)
+                    .frame(width: width)
+                    .offset(y: -4)
+            }
+            .contentShape(.rect)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 10)
+                    .onChanged { value in
+                        guard !stubDetached else { return }
+                        let dx = value.translation.width
+                        let dy = value.translation.height
+                        guard dx > 0, abs(dx) >= abs(dy) * 0.65 else { return }
+                        isDragging = true
+                        let travel = max(140, width - 40)
+                        let progress = min(max(dx / travel, 0), 1)
+                        tearProgress = progress
+
+                        let step = progress >= 0.80 ? 3 : (progress >= 0.55 ? 2 : (progress >= 0.25 ? 1 : 0))
+                        if step > lastHapticStep {
+                            lastHapticStep = step
+                            UIImpactFeedbackGenerator(style: step == 3 ? .medium : .light).impactOccurred()
+                        }
+                    }
+                    .onEnded { value in
+                        guard !stubDetached else { return }
+                        let travel = max(140, width - 40)
+                        if tearProgress >= 0.62 || value.predictedEndTranslation.width / travel >= 0.85 {
+                            completeTear()
+                        } else {
+                            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
+                                tearProgress = 0
+                                isDragging = false
+                                lastHapticStep = 0
+                            }
+                        }
+                    }
+            )
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("ticket.tear_accessibility"))
+            .accessibilityAction(named: Text("ticket.tear_action")) {
+                completeTear()
+            }
+        }
+        .frame(height: stubHeight)
+    }
+
+    private var stubContent: some View {
+        HStack(alignment: .center, spacing: 14) {
+            if let openTime = event.openTime {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("OPEN")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Text(openTime, format: .dateTime.hour().minute())
+                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                }
+            }
+
+            if let startTime = event.startTime {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("START")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Text(startTime, format: .dateTime.hour().minute())
+                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(palette.primary)
+                }
+            }
+
+            if event.openTime == nil && event.startTime == nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ADMIT ONE")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.primary)
+                    Text(primaryTicket?.name ?? String(localized: "ticket.tear_action"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 6)
+
+            TicketBarcodeView(height: 26)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 14)
+    }
+
+    private func completeTear() {
+        guard !stubDetached else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.timingCurve(0.22, 0.85, 0.36, 1.0, duration: 0.44)) {
+            tearProgress = 1
+            isDragging = false
+            stubDetached = true
+        }
+        showsPetals = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(440))
+            withAnimation(.spring(response: 0.56, dampingFraction: 0.82)) {
+                onMarkAttended()
+            }
         }
     }
 }

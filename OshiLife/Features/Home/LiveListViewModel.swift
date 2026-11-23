@@ -51,6 +51,38 @@ final class LiveListViewModel {
             .sorted { $0.eventDate > $1.eventDate }
     }
 
+    static func stageEvents(
+        in events: [LiveEvent],
+        now: Date,
+        recentlyTornIDs: Set<UUID> = [],
+        calendar: Calendar = .current
+    ) -> [LiveEvent] {
+        let today = calendar.startOfDay(for: now)
+        let liveDayPlanned = events
+            .filter { $0.status == .planned && calendar.startOfDay(for: $0.eventDate) <= today }
+            .sorted { $0.eventDate > $1.eventDate }
+        let futurePlanned = events
+            .filter { $0.status == .planned && calendar.startOfDay(for: $0.eventDate) > today }
+            .sorted { $0.eventDate < $1.eventDate }
+        let recentlyTorn = events
+            .filter { $0.status == .attended && recentlyTornIDs.contains($0.id) }
+            .sorted { $0.eventDate > $1.eventDate }
+        return liveDayPlanned + futurePlanned + recentlyTorn
+    }
+
+    func markAttended(_ event: LiveEvent) {
+        guard event.status != .attended else { return }
+        event.status = .attended
+        event.updatedAt = .now
+        do {
+            try store.save()
+            load()
+        } catch {
+            store.rollback()
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func load() {
         isLoading = true
         defer { isLoading = false }

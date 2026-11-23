@@ -29,8 +29,9 @@ struct StatusBadge: View {
                 .lineLimit(1)
         }
         .foregroundStyle(style == .glassOverlay ? .white : (status == .cancelled ? .secondary : .primary))
-        .padding(.horizontal, style == .compact ? 8 : 10)
+        .padding(.horizontal, style == .compact ? 8 : 11)
         .padding(.vertical, style == .compact ? 4 : 6)
+        .frame(minHeight: style == .compact ? nil : 28)
         .modifier(StatusBadgeBackground(accent: accent, style: style, palette: palette))
         .accessibilityElement(children: .combine)
     }

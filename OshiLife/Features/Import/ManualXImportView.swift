@@ -86,7 +86,7 @@ struct ManualXImportView: View {
                             Group {
                                 if viewModel.isLoading {
                                     ProgressView()
-                                        .tint(palette.onInk)
+                                        .tint(palette.onAccent)
                                 } else {
                                     HStack(spacing: 8) {
                                         Image(systemName: "square.and.arrow.down")
@@ -96,11 +96,11 @@ struct ManualXImportView: View {
                                     }
                                 }
                             }
-                            .foregroundStyle(palette.onInk)
+                            .foregroundStyle(palette.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 15)
                             .background(
-                                viewModel.canImport ? palette.ink : palette.ink.opacity(0.35),
+                                viewModel.canImport ? palette.primary : palette.primary.opacity(0.35),
                                 in: .capsule
                             )
                         }

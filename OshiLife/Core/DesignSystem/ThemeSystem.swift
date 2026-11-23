@@ -7,11 +7,11 @@ struct AccentColorValue: Codable, Equatable, Sendable {
     let blue: Double
     let alpha: Double
 
-    /// Tokyo Coral Rose (#FF4F6D) — modern Japanese editorial accent.
+    /// Sakura Pink (#F2748E) — soft Japanese Oshi-katsu default accent.
     static let oshiLifeDefault = AccentColorValue(
-        red: 1.0,
-        green: 0.310,
-        blue: 0.427,
+        red: 0.949,
+        green: 0.455,
+        blue: 0.557,
         alpha: 1
     )
 
@@ -142,48 +142,52 @@ struct ThemePalette: Sendable {
     let onAccent: Color
     let colorScheme: ColorScheme
 
-    /// Clean Tokyo gallery paper (Light) / OLED obsidian charcoal (Dark).
+    /// Creamy Sakura warm paper (#FAF7F4 Light) / Warm obsidian charcoal (#131114 Dark).
     var canvas: Color {
         colorScheme == .dark
-            ? Color(red: 0.047, green: 0.047, blue: 0.058)
-            : Color(red: 0.965, green: 0.965, blue: 0.957)
+            ? Color(red: 0.075, green: 0.067, blue: 0.078)
+            : Color(red: 0.980, green: 0.969, blue: 0.957)
     }
 
-    /// Crisp elevated Bento card surface.
+    /// Crisp elevated card surface.
     var surface: Color {
         colorScheme == .dark
-            ? Color(red: 0.094, green: 0.094, blue: 0.114)
+            ? Color(red: 0.110, green: 0.094, blue: 0.118)
             : Color.white
     }
 
-    /// Subtle nested container / input field surface.
+    /// Subtle blush-warm nested container / input field surface.
     var surfaceSubtle: Color {
         colorScheme == .dark
-            ? Color(red: 0.133, green: 0.133, blue: 0.160)
-            : Color(red: 0.949, green: 0.949, blue: 0.941)
+            ? Color(red: 0.149, green: 0.129, blue: 0.157)
+            : Color(red: 0.961, green: 0.937, blue: 0.941)
     }
 
-    /// High-contrast monochrome ink pill (Japanese editorial style).
+    /// High-contrast warm espresso ink (Light) / soft warm cream (Dark).
     var ink: Color {
-        colorScheme == .dark ? Color.white : Color(red: 0.09, green: 0.09, blue: 0.11)
+        colorScheme == .dark
+            ? Color(red: 0.980, green: 0.961, blue: 0.965)
+            : Color(red: 0.122, green: 0.094, blue: 0.106)
     }
 
     var onInk: Color {
-        colorScheme == .dark ? Color(red: 0.07, green: 0.07, blue: 0.09) : Color.white
+        colorScheme == .dark
+            ? Color(red: 0.075, green: 0.067, blue: 0.078)
+            : Color.white
     }
 
-    /// Clean architectural hairline border.
+    /// Delicate warm architectural hairline border.
     var hairline: Color {
         colorScheme == .dark
-            ? Color.white.opacity(0.095)
-            : Color.black.opacity(0.07)
+            ? Color.white.opacity(0.10)
+            : Color(red: 0.24, green: 0.12, blue: 0.16).opacity(0.08)
     }
 
-    /// Subtle grounding shadow for cards.
+    /// Soft sakura-tinted grounding shadow for cards.
     var cardShadow: Color {
         colorScheme == .dark
-            ? Color.black.opacity(0.32)
-            : Color.black.opacity(0.045)
+            ? Color.black.opacity(0.38)
+            : Color(red: 0.45, green: 0.18, blue: 0.25).opacity(0.08)
     }
 }
 

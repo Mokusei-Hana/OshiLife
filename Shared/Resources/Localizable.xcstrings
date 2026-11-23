@@ -165,6 +165,8 @@
     "ticket.open_purchased" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入したチケットを開く" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开已购票" } } } },
     "ticket.purchase" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "チケットを購入" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "购买门票" } } } },
     "ticket.selected" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入済み" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已购买" } } } },
+    "ticket.tear_accessibility" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "チケットをもぎって参戦済みにする" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "沿虚线撕开票根标记为已参加" } } } },
+    "ticket.tear_action" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "参戦済みにする" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "撕票标记已参加" } } } },
     "validation.artist_required" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "アーティスト・グループを入力してください。" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请输入艺人或团体。" } } } },
     "validation.date_required" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "開催日を選んでください。" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选择演出日期。" } } } },
     "validation.source_url" : { "localizations" : { "ja" : { "stringUnit" : { "state" : "translated", "value" : "元の投稿URLはhttpまたはhttpsで入力してください。" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "原帖链接必须使用http或https。" } } } },
